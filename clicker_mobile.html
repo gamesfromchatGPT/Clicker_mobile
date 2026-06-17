@@ -1,0 +1,3096 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ULTRA CLICKER ∞ PRO</title>
+    <style>
+        /* ===== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ===== */
+        :root {
+            --main-color: #00f7ff;
+            --secondary-color: #ff00ff;
+            --gold-color: #ffcc00;
+            --critical-color: #ff3333;
+            --bonus-color: #00ff88;
+            --rain-color: #0099ff;
+            --prestige-color: #ffffff;
+            --dark-bg: #0a0a1a;
+            --darker-bg: #050510;
+            --text-color: #e0e0ff;
+            --upgrade-bg: rgba(10, 20, 40, 0.8);
+            --success-color: #00ff77;
+            --warning-color: #ffaa00;
+            --danger-color: #ff4444;
+            --cheat-color: #ff6600;
+            --cheat-glow: #ff4400;
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* ===== БАЗОВЫЕ СТИЛИ ===== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--dark-bg);
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            color: var(--text-color);
+            text-align: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            line-height: 1.6;
+            touch-action: manipulation;
+            position: relative;
+        }
+        
+        /* Фоновый градиент с анимацией */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 50%, rgba(0, 247, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 50%, rgba(255, 0, 255, 0.05) 0%, transparent 50%),
+                var(--dark-bg);
+            z-index: -2;
+        }
+        
+        /* Анимированные звезды */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(2px 2px at 50px 160px, #ddd, transparent),
+                radial-gradient(2px 2px at 90px 40px, rgba(255,255,255,0.6), transparent),
+                radial-gradient(2px 2px at 130px 80px, #fff, transparent),
+                radial-gradient(2px 2px at 160px 30px, rgba(255,255,255,0.7), transparent);
+            background-size: 200px 200px;
+            animation: twinkle 4s ease-in-out infinite alternate;
+            z-index: -1;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+        
+        @keyframes twinkle {
+            0% { opacity: 0.2; }
+            100% { opacity: 0.5; }
+        }
+        
+        #game-container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 10px 10px calc(10px + var(--safe-bottom));
+            position: relative;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* ===== ИНДИКАТОР СОХРАНЕНИЯ ===== */
+        .save-indicator {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 247, 255, 0.2);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 0.6rem;
+            color: rgba(255, 255, 255, 0.4);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s;
+        }
+        
+        .save-indicator.saving {
+            border-color: var(--gold-color);
+            color: var(--gold-color);
+        }
+        
+        .save-indicator .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+        }
+        
+        .save-indicator.saving .dot {
+            background: var(--gold-color);
+            animation: blink 0.5s infinite;
+        }
+        
+        .save-indicator.saved .dot {
+            background: var(--success-color);
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+        
+        /* ===== ШАПКА ===== */
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: nowrap;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 12px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 247, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 247, 255, 0.1);
+            margin-bottom: 10px;
+            gap: 8px;
+            min-height: 60px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        #score {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            text-shadow: 0 0 30px var(--main-color), 0 0 60px var(--main-color);
+            font-family: 'Digital', monospace;
+            letter-spacing: 2px;
+            color: var(--main-color);
+            background: rgba(0, 30, 50, 0.3);
+            padding: 4px 12px;
+            border-radius: 10px;
+            flex: 1;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid rgba(0, 247, 255, 0.1);
+        }
+        
+        #stats {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+            font-size: clamp(0.55rem, 1.5vw, 0.75rem);
+        }
+        
+        .stat {
+            color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            white-space: nowrap;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.3);
+        }
+        
+        .stat-icon {
+            font-size: 0.7rem;
+        }
+        
+        /* ===== КЛИКЕР ===== */
+        #clicker-container {
+            position: relative;
+            margin: 10px auto;
+            perspective: 1000px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        
+        #clicker {
+            width: clamp(180px, 55vw, 280px);
+            height: clamp(180px, 55vw, 280px);
+            background: radial-gradient(circle at 30% 30%, #003355, #001122 70%);
+            border: 3px solid var(--main-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1rem, 3vw, 1.8rem);
+            cursor: pointer;
+            box-shadow: 
+                0 0 40px var(--main-color),
+                inset 0 0 40px rgba(0, 247, 255, 0.2);
+            transition: transform 0.1s;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+            animation: glowPulse 3s ease-in-out infinite;
+            touch-action: none;
+            padding: 15px;
+            text-align: center;
+            word-wrap: break-word;
+            line-height: 1.2;
+            text-shadow: 0 0 20px var(--main-color);
+            color: #fff;
+        }
+        
+        #clicker::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(0, 247, 255, 0.1), transparent, rgba(255, 0, 255, 0.1), transparent);
+            animation: rotateGlow 10s linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes rotateGlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 30px var(--main-color), inset 0 0 30px rgba(0, 247, 255, 0.1); }
+            50% { box-shadow: 0 0 60px var(--main-color), 0 0 90px var(--secondary-color), inset 0 0 50px rgba(0, 247, 255, 0.2); }
+        }
+        
+        #clicker:active {
+            transform: scale(0.93) !important;
+        }
+        
+        #clicker.pulse {
+            animation: pulse 0.5s ease-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 80px var(--secondary-color); }
+            100% { transform: scale(1); }
+        }
+        
+        #multiplier {
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(0.7rem, 2vw, 0.95rem);
+            color: var(--secondary-color);
+            text-shadow: 0 0 20px var(--secondary-color), 0 0 40px var(--secondary-color);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 2px 16px;
+            border-radius: 20px;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 0, 255, 0.3);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 15;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        
+        /* ===== ВКЛАДКИ ===== */
+        .tab-container {
+            display: flex;
+            margin: 10px 0 10px 0;
+            border-bottom: 2px solid rgba(0, 247, 255, 0.2);
+            justify-content: center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            gap: 2px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px 15px 0 0;
+            padding: 5px 5px 0 5px;
+        }
+        
+        .tab-container::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .tab {
+            padding: 10px 14px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-size: clamp(0.65rem, 1.8vw, 0.95rem);
+            position: relative;
+            overflow: hidden;
+            white-space: nowrap;
+            flex-shrink: 0;
+            touch-action: manipulation;
+            border-radius: 10px 10px 0 0;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .tab:active {
+            transform: scale(0.95);
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--secondary-color);
+            color: var(--secondary-color);
+            font-weight: bold;
+            background: rgba(255, 0, 255, 0.05);
+        }
+        
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--secondary-color), var(--main-color));
+            animation: tabGlow 2s infinite;
+            border-radius: 3px;
+        }
+        
+        @keyframes tabGlow {
+            0%, 100% { opacity: 0.5; transform: scaleX(0.8); }
+            50% { opacity: 1; transform: scaleX(1); }
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* ===== УЛУЧШЕНИЯ ===== */
+        .upgrades-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 10px;
+            padding-bottom: 10px;
+        }
+        
+        @media (min-width: 500px) {
+            .upgrades-section {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .upgrades-section {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        .upgrade {
+            background: var(--upgrade-bg);
+            border: 2px solid rgba(0, 247, 255, 0.3);
+            border-radius: 15px;
+            padding: 14px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .upgrade:hover {
+            transform: translateY(-3px);
+            border-color: var(--secondary-color);
+            box-shadow: 0 8px 30px rgba(255, 0, 255, 0.2);
+        }
+        
+        .upgrade:active {
+            transform: scale(0.97);
+        }
+        
+        .upgrade.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(60%);
+        }
+        
+        .upgrade.disabled:active {
+            transform: none;
+        }
+        
+        .upgrade h3 {
+            margin: 0 0 8px 0;
+            color: var(--secondary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: clamp(0.85rem, 2vw, 1.05rem);
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.3);
+        }
+        
+        .upgrade-icon {
+            font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+        }
+        
+        .upgrade p {
+            margin: 0 0 10px 0;
+            flex-grow: 1;
+            font-size: clamp(0.7rem, 1.8vw, 0.85rem);
+            color: rgba(224, 224, 255, 0.7);
+        }
+        
+        .upgrade-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: clamp(0.65rem, 1.5vw, 0.8rem);
+            margin-top: auto;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        
+        .upgrade-cost {
+            color: var(--main-color);
+            font-weight: bold;
+        }
+        
+        .upgrade-owned {
+            color: var(--success-color);
+        }
+        
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary-color), var(--main-color), var(--secondary-color));
+            background-size: 200% 100%;
+            animation: progressShine 2s linear infinite;
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 3px;
+        }
+        
+        @keyframes progressShine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* ===== ПРЕСТИЖ ===== */
+        .prestige-section {
+            margin-top: 15px;
+            padding: 20px 15px;
+            background: linear-gradient(135deg, rgba(255, 0, 255, 0.08), rgba(0, 247, 255, 0.08));
+            border: 2px dashed var(--secondary-color);
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(255, 0, 255, 0.1);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .prestige-section h3 {
+            color: var(--secondary-color);
+            font-size: clamp(1.2rem, 3vw, 1.6rem);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-shadow: 0 0 30px rgba(255, 0, 255, 0.3);
+        }
+        
+        .prestige-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 12px 0;
+        }
+        
+        .prestige-stat {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 247, 255, 0.2);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .prestige-stat div:first-child {
+            font-size: clamp(0.55rem, 1.2vw, 0.7rem);
+            opacity: 0.7;
+        }
+        
+        .prestige-stat-value {
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            color: var(--main-color);
+            margin: 3px 0;
+            text-shadow: 0 0 20px rgba(0, 247, 255, 0.3);
+        }
+        
+        #prestige-button {
+            background: linear-gradient(135deg, #ff00ff, #00f7ff);
+            border: none;
+            padding: 14px 20px;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+            font-family: 'Digital', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 30px rgba(255, 0, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            max-width: 400px;
+            touch-action: manipulation;
+        }
+        
+        #prestige-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(to bottom right, transparent, transparent, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { transform: rotate(30deg) translate(-30%, -30%); }
+            100% { transform: rotate(30deg) translate(30%, 30%); }
+        }
+        
+        #prestige-button:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        
+        #prestige-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+            background: linear-gradient(135deg, #555, #333);
+        }
+        
+        /* ===== ЧИТ-МЕНЮ ===== */
+        .cheat-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff4400, #ff8800);
+            border: 3px solid #ffcc00;
+            color: white;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 900;
+            box-shadow: 0 0 40px rgba(255, 68, 0, 0.5), 0 0 80px rgba(255, 68, 0, 0.2);
+            animation: cheatPulse 2s ease-in-out infinite;
+            touch-action: manipulation;
+            transition: transform 0.3s;
+        }
+        
+        .cheat-button:active {
+            transform: scale(0.85);
+        }
+        
+        @keyframes cheatPulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(255, 68, 0, 0.5); }
+            50% { box-shadow: 0 0 60px rgba(255, 68, 0, 0.8), 0 0 100px rgba(255, 204, 0, 0.3); }
+        }
+        
+        .cheat-menu {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            background: rgba(5, 5, 16, 0.95);
+            border: 2px solid #ff6600;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 340px;
+            width: calc(100% - 40px);
+            z-index: 901;
+            transform: translateY(120%) scale(0.8);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 60px rgba(255, 68, 0, 0.3);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .cheat-menu.show {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+        
+        .cheat-menu h2 {
+            color: #ff6600;
+            font-size: clamp(1.2rem, 3vw, 1.5rem);
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 0 30px rgba(255, 68, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .cheat-menu h2 .glow {
+            animation: rainbowText 2s linear infinite;
+        }
+        
+        @keyframes rainbowText {
+            0% { color: #ff0000; }
+            14% { color: #ff7f00; }
+            28% { color: #ffff00; }
+            42% { color: #00ff00; }
+            57% { color: #0000ff; }
+            71% { color: #4b0082; }
+            85% { color: #9400d3; }
+            100% { color: #ff0000; }
+        }
+        
+        .cheat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .cheat-btn {
+            padding: 10px 8px;
+            border: 2px solid rgba(255, 102, 0, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 68, 0, 0.1);
+            color: #ffaa44;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: clamp(0.7rem, 1.8vw, 0.85rem);
+            touch-action: manipulation;
+            font-family: inherit;
+            text-align: center;
+        }
+        
+        .cheat-btn:active {
+            transform: scale(0.93);
+            background: rgba(255, 68, 0, 0.3);
+        }
+        
+        .cheat-btn:hover {
+            border-color: #ff6600;
+            background: rgba(255, 68, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 68, 0, 0.2);
+        }
+        
+        .cheat-btn .icon {
+            font-size: 1.2rem;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .cheat-btn.big {
+            grid-column: span 2;
+            padding: 12px;
+            font-size: clamp(0.85rem, 2vw, 1rem);
+        }
+        
+        .cheat-btn.danger {
+            border-color: rgba(255, 0, 0, 0.3);
+            color: #ff4444;
+        }
+        
+        .cheat-btn.danger:hover {
+            border-color: #ff0000;
+            background: rgba(255, 0, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+        }
+        
+        .cheat-btn.success {
+            border-color: rgba(0, 255, 136, 0.3);
+            color: #00ff88;
+        }
+        
+        .cheat-btn.success:hover {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+        }
+        
+        .cheat-btn.gold {
+            border-color: rgba(255, 204, 0, 0.3);
+            color: #ffcc00;
+        }
+        
+        .cheat-btn.gold:hover {
+            border-color: #ffcc00;
+            background: rgba(255, 204, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.2);
+        }
+        
+        .cheat-close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #ff6600;
+            font-size: 1.5rem;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        
+        /* ===== ПРОМОКОДЫ ===== */
+        .promo-section {
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(255, 204, 0, 0.08), rgba(255, 68, 0, 0.08));
+            border: 2px solid rgba(255, 204, 0, 0.3);
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .promo-section h3 {
+            color: #ffcc00;
+            margin-bottom: 10px;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.3);
+        }
+        
+        .promo-input-group {
+            display: flex;
+            gap: 8px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .promo-input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 2px solid rgba(255, 204, 0, 0.3);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #ffcc00;
+            font-family: inherit;
+            font-size: clamp(0.8rem, 2vw, 0.95rem);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .promo-input:focus {
+            border-color: #ffcc00;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.2);
+        }
+        
+        .promo-input::placeholder {
+            color: rgba(255, 204, 0, 0.3);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        
+        .promo-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ffcc00, #ff8800);
+            border: none;
+            border-radius: 10px;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: clamp(0.8rem, 2vw, 0.95rem);
+            transition: all 0.3s;
+            touch-action: manipulation;
+            white-space: nowrap;
+        }
+        
+        .promo-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .promo-btn:hover {
+            box-shadow: 0 0 30px rgba(255, 204, 0, 0.3);
+        }
+        
+        .promo-message {
+            margin-top: 10px;
+            font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+            min-height: 24px;
+            color: var(--success-color);
+        }
+        
+        .promo-message.error {
+            color: var(--danger-color);
+        }
+        
+        .promo-list {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .promo-tag {
+            padding: 3px 10px;
+            background: rgba(255, 204, 0, 0.15);
+            border: 1px solid rgba(255, 204, 0, 0.2);
+            border-radius: 15px;
+            font-size: clamp(0.55rem, 1.2vw, 0.7rem);
+            color: #ffcc00;
+            letter-spacing: 1px;
+        }
+        
+        .promo-tag.used {
+            opacity: 0.3;
+            text-decoration: line-through;
+        }
+        
+        /* ===== УВЕДОМЛЕНИЯ ===== */
+        .notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px 30px;
+            border-radius: 15px;
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid var(--main-color);
+            box-shadow: 0 0 60px rgba(0, 247, 255, 0.2);
+            text-align: center;
+            max-width: 85%;
+        }
+        
+        .notification.show {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        .notification .icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .notification h3 {
+            color: var(--main-color);
+            margin-bottom: 5px;
+        }
+        
+        .notification p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: clamp(0.85rem, 2vw, 1rem);
+        }
+        
+        .notification .sub {
+            font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+        
+        /* ===== ДОСТИЖЕНИЯ ===== */
+        .achievement-popup {
+            position: fixed;
+            bottom: 20px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.95);
+            border-left: 5px solid var(--gold-color);
+            padding: 12px 15px;
+            border-radius: 12px;
+            transform: translateY(150%);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.7);
+            max-width: 400px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 204, 0, 0.2);
+        }
+        
+        .achievement-popup.show {
+            transform: translateY(0);
+        }
+        
+        .achievement-popup h4 {
+            margin: 0 0 4px 0;
+            color: var(--gold-color);
+            font-size: clamp(0.85rem, 2vw, 1rem);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .achievement-popup p {
+            margin: 0;
+            font-size: clamp(0.75rem, 1.8vw, 0.85rem);
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .achievement-popup .progress {
+            margin-top: 6px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .achievement-popup .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold-color), #ff8800);
+            width: 100%;
+            border-radius: 2px;
+        }
+        
+        /* ===== МЕНЮ ===== */
+        #menu-button {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 247, 255, 0.3);
+            color: var(--main-color);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1000;
+            font-size: 1.2rem;
+            touch-action: manipulation;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        #menu-button:active {
+            transform: scale(0.9);
+        }
+        
+        #menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 85%;
+            max-width: 320px;
+            height: 100%;
+            background: rgba(5, 5, 16, 0.97);
+            z-index: 999;
+            transition: right 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            padding: 20px;
+            box-shadow: -5px 0 30px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        #menu.show {
+            right: 0;
+        }
+        
+        .menu-section {
+            margin-bottom: 20px;
+        }
+        
+        .menu-section h3 {
+            color: var(--main-color);
+            margin-bottom: 12px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(0, 247, 255, 0.2);
+            font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+        }
+        
+        .menu-button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 247, 255, 0.1);
+            color: var(--text-color);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+            touch-action: manipulation;
+            text-align: left;
+        }
+        
+        .menu-button:active {
+            transform: scale(0.97);
+            background: rgba(0, 247, 255, 0.05);
+        }
+        
+        .menu-button.danger {
+            border-color: rgba(255, 0, 0, 0.2);
+            color: var(--danger-color);
+        }
+        
+        .menu-button.danger:active {
+            background: rgba(255, 0, 0, 0.1);
+        }
+        
+        /* ===== МОДАЛЬНЫЕ ОКНА ===== */
+        #overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        #overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(5, 5, 16, 0.97);
+            padding: 20px;
+            border-radius: 15px;
+            z-index: 999;
+            max-width: 92%;
+            width: 400px;
+            box-shadow: 0 5px 40px rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(0, 247, 255, 0.2);
+            max-height: 80vh;
+            overflow-y: auto;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        
+        .modal.show {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        
+        .modal h2 {
+            color: var(--main-color);
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: clamp(1.1rem, 3vw, 1.4rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .modal p {
+            margin-bottom: 12px;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .modal-button {
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+            touch-action: manipulation;
+            flex: 1;
+            min-width: 80px;
+        }
+        
+        .modal-button:active {
+            transform: scale(0.95);
+        }
+        
+        .modal-button.primary {
+            background: linear-gradient(135deg, var(--main-color), var(--secondary-color));
+            color: white;
+            border: none;
+        }
+        
+        .modal-button.secondary {
+            background: transparent;
+            border: 1px solid var(--main-color);
+            color: var(--main-color);
+        }
+        
+        /* ===== СТИЛИ ДЛЯ СТАТИСТИКИ ===== */
+        #stats-content {
+            text-align: left;
+            padding: 5px 0;
+        }
+        
+        #stats-content p {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin: 0;
+        }
+        
+        #stats-content p strong {
+            color: var(--main-color);
+        }
+        
+        /* ===== ОБЩИЕ ===== */
+        .locked {
+            position: relative;
+        }
+        
+        .locked::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2;
+            border-radius: 13px;
+        }
+        
+        .lock-notice {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 0, 0, 0.3);
+            padding: 6px;
+            font-size: clamp(0.6rem, 1.5vw, 0.75rem);
+            z-index: 3;
+            text-align: center;
+            color: white;
+            border-radius: 13px 13px 0 0;
+            letter-spacing: 1px;
+        }
+        
+        .shake {
+            animation: shake 0.5s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        body.no-scroll {
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+        
+        /* ===== АДАПТАЦИЯ ===== */
+        @media (max-width: 380px) {
+            #header { padding: 6px 8px; min-height: 50px; }
+            #score { font-size: 1.2rem; padding: 3px 8px; }
+            .stat { font-size: 0.5rem; }
+            .upgrade { padding: 10px; }
+            .upgrade h3 { font-size: 0.8rem; }
+            .upgrade-stats { font-size: 0.6rem; }
+            .prestige-info { grid-template-columns: 1fr 1fr; }
+            .tab { padding: 8px 10px; font-size: 0.65rem; }
+            #clicker { width: 150px; height: 150px; font-size: 0.85rem; }
+            .cheat-button { width: 50px; height: 50px; font-size: 22px; bottom: 15px; right: 15px; }
+            .cheat-menu { padding: 15px; bottom: 75px; right: 15px; }
+        }
+        
+        @media (min-width: 768px) {
+            .cheat-menu {
+                max-width: 400px;
+                right: 30px;
+                bottom: 100px;
+            }
+            
+            .cheat-button {
+                bottom: 30px;
+                right: 30px;
+                width: 70px;
+                height: 70px;
+                font-size: 32px;
+            }
+        }
+        
+        @media (display-mode: standalone) {
+            #menu-button { top: 20px; right: 20px; }
+            #game-container { padding-top: 15px; }
+            .cheat-button { bottom: 40px; right: 30px; }
+            .save-indicator { top: 20px; left: 20px; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <!-- ИНДИКАТОР СОХРАНЕНИЯ -->
+    <div class="save-indicator" id="saveIndicator">
+        <span class="dot" id="saveDot"></span>
+        <span id="saveText">Сохранено</span>
+    </div>
+    
+    <div id="game-container">
+        <!-- КНОПКА ЧИТ-МЕНЮ -->
+        <button class="cheat-button" onclick="toggleCheatMenu()" id="cheatToggle">
+            <i class="fas fa-skull"></i>
+        </button>
+        
+        <!-- ЧИТ-МЕНЮ -->
+        <div class="cheat-menu" id="cheatMenu">
+            <button class="cheat-close" onclick="toggleCheatMenu()">✕</button>
+            <h2><span class="glow">⚡</span> ЧИТ-МЕНЮ <span class="glow">🔥</span></h2>
+            
+            <div class="cheat-grid">
+                <button class="cheat-btn gold" onclick="cheatAddScore(1000)">
+                    <span class="icon">💰</span>
+                    +1000 ⚡
+                </button>
+                <button class="cheat-btn gold" onclick="cheatAddScore(10000)">
+                    <span class="icon">💎</span>
+                    +10K ⚡
+                </button>
+                <button class="cheat-btn gold" onclick="cheatAddScore(100000)">
+                    <span class="icon">👑</span>
+                    +100K ⚡
+                </button>
+                <button class="cheat-btn gold" onclick="cheatAddScore(1000000)">
+                    <span class="icon">🚀</span>
+                    +1M ⚡
+                </button>
+                
+                <button class="cheat-btn success" onclick="cheatAddUpgrade('auto', 10)">
+                    <span class="icon">🤖</span>
+                    +10 Авто
+                </button>
+                <button class="cheat-btn success" onclick="cheatAddUpgrade('power', 10)">
+                    <span class="icon">💪</span>
+                    +10 Усилитель
+                </button>
+                <button class="cheat-btn success" onclick="cheatAddUpgrade('critical', 5)">
+                    <span class="icon">⚡</span>
+                    +5 Критич
+                </button>
+                <button class="cheat-btn success" onclick="cheatAddUpgrade('golden', 3)">
+                    <span class="icon">🌟</span>
+                    +3 Золотых
+                </button>
+                
+                <button class="cheat-btn" onclick="cheatMaxAll()">
+                    <span class="icon">💥</span>
+                    Макс. Всё
+                </button>
+                <button class="cheat-btn" onclick="cheatUnlockAll()">
+                    <span class="icon">🔓</span>
+                    Разблок. Всё
+                </button>
+                <button class="cheat-btn" onclick="cheatPrestige()">
+                    <span class="icon">⭐</span>
+                    +Престиж
+                </button>
+                <button class="cheat-btn danger" onclick="cheatReset()">
+                    <span class="icon">🔄</span>
+                    Сброс
+                </button>
+                
+                <button class="cheat-btn big" onclick="cheatGodMode()" id="godModeBtn">
+                    <span class="icon">👾</span>
+                    <span id="godModeText">РЕЖИМ БОГА: ВЫКЛ</span>
+                </button>
+            </div>
+            
+            <div style="margin-top: 12px; text-align: center; font-size: 0.6rem; opacity: 0.3; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+                ⚠️ Используйте на свой страх и риск!
+            </div>
+        </div>
+        
+        <!-- МЕНЮ -->
+        <button id="menu-button" aria-label="Меню"><i class="fas fa-bars"></i></button>
+        
+        <div id="menu">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color: var(--main-color); margin: 0; font-size: 1.2rem;">Меню</h2>
+                <button onclick="toggleMenu()" style="background: none; border: none; color: var(--text-color); font-size: 1.5rem; cursor: pointer;">✕</button>
+            </div>
+            
+            <div class="menu-section">
+                <h3>Настройки</h3>
+                <button class="menu-button" onclick="toggleTheme()">
+                    <i class="fas fa-moon"></i> <span id="theme-label">Темная тема</span>
+                </button>
+                <button class="menu-button" onclick="toggleSound()">
+                    <i class="fas fa-volume-up"></i> <span id="sound-label">Звуки: Вкл</span>
+                </button>
+            </div>
+            
+            <div class="menu-section">
+                <h3>Система</h3>
+                <button class="menu-button" onclick="manualSave()">
+                    <i class="fas fa-save"></i> Сохранить игру
+                </button>
+                <button class="menu-button" onclick="manualLoad()">
+                    <i class="fas fa-download"></i> Загрузить игру
+                </button>
+                <button class="menu-button danger" onclick="showResetModal()">
+                    <i class="fas fa-trash"></i> Сбросить игру
+                </button>
+            </div>
+            
+            <div class="menu-section">
+                <h3>Информация</h3>
+                <button class="menu-button" onclick="showStatsModal()">
+                    <i class="fas fa-chart-bar"></i> Статистика
+                </button>
+                <button class="menu-button" onclick="showHelpModal()">
+                    <i class="fas fa-question-circle"></i> Помощь
+                </button>
+                <button class="menu-button" onclick="showAboutModal()">
+                    <i class="fas fa-info-circle"></i> О игре
+                </button>
+            </div>
+            
+            <div style="margin-top: auto; text-align: center; font-size: 0.65rem; opacity: 0.4; padding-top: 20px;">
+                Ultra Clicker ∞ PRO v2.0
+            </div>
+        </div>
+        
+        <div id="overlay"></div>
+        
+        <!-- МОДАЛЬНЫЕ ОКНА -->
+        <div id="reset-modal" class="modal">
+            <h2><i class="fas fa-exclamation-triangle"></i> Сброс игры</h2>
+            <p>Вы уверены, что хотите полностью сбросить весь прогресс? Это действие нельзя отменить.</p>
+            <div class="modal-buttons">
+                <button class="modal-button primary" onclick="resetGame()">Да, сбросить</button>
+                <button class="modal-button secondary" onclick="hideModal('reset-modal')">Отмена</button>
+            </div>
+        </div>
+        
+        <div id="stats-modal" class="modal">
+            <h2><i class="fas fa-chart-bar"></i> Статистика</h2>
+            <div id="stats-content"></div>
+            <div class="modal-buttons">
+                <button class="modal-button primary" onclick="hideModal('stats-modal')">Закрыть</button>
+            </div>
+        </div>
+        
+        <div id="help-modal" class="modal">
+            <h2><i class="fas fa-question-circle"></i> Помощь</h2>
+            <p><strong>Как играть:</strong> Нажимайте на центральную кнопку, чтобы зарабатывать энергию ⚡</p>
+            <p><strong>Улучшения:</strong> Покупайте улучшения для автоматического заработка и увеличения дохода.</p>
+            <p><strong>Престиж:</strong> При 50,000 ⚡ вы можете выполнить престиж для постоянного множителя.</p>
+            <p><strong>Промокоды:</strong> Вводите секретные коды в разделе с промокодами.</p>
+            <p><strong>Сохранение:</strong> Прогресс сохраняется автоматически каждые 10 секунд!</p>
+            <div class="modal-buttons">
+                <button class="modal-button primary" onclick="hideModal('help-modal')">Понятно</button>
+            </div>
+        </div>
+        
+        <div id="about-modal" class="modal">
+            <h2><i class="fas fa-info-circle"></i> О игре</h2>
+            <p><strong>Ultra Clicker ∞ PRO</strong> - мобильная кликер-игра с читами и промокодами.</p>
+            <p>Версия: 2.0.0 (Mobile + Cheats + AutoSave)</p>
+            <p>Разработано с ❤️ для любителей кликеров</p>
+            <div class="modal-buttons">
+                <button class="modal-button primary" onclick="hideModal('about-modal')">Закрыть</button>
+            </div>
+        </div>
+        
+        <!-- ===== ОСНОВНОЙ ИНТЕРФЕЙС ===== -->
+        <div id="header">
+            <div id="score">0</div>
+            <div id="stats">
+                <div class="stat"><span class="stat-icon">⚡</span> <span id="cps">0/сек</span></div>
+                <div class="stat"><span class="stat-icon">👆</span> <span id="clicks">0</span></div>
+                <div class="stat"><span class="stat-icon">📊</span> <span id="total">0</span></div>
+            </div>
+        </div>
+        
+        <div id="clicker-container">
+            <div id="clicker">ULTRA<br>CLICK</div>
+            <div id="multiplier">x1.0</div>
+        </div>
+        
+        <!-- ВКЛАДКИ -->
+        <div class="tab-container" role="tablist">
+            <div class="tab active" role="tab" onclick="switchTab('upgrades')"><i class="fas fa-arrow-up"></i> Улучшения</div>
+            <div class="tab" role="tab" onclick="switchTab('prestige')"><i class="fas fa-star"></i> Престиж</div>
+            <div class="tab" role="tab" onclick="switchTab('achievements')"><i class="fas fa-trophy"></i> Достижения</div>
+            <div class="tab" role="tab" onclick="switchTab('promo')"><i class="fas fa-gift"></i> Промокоды</div>
+        </div>
+        
+        <!-- УЛУЧШЕНИЯ -->
+        <div id="upgrades" class="tab-content active" role="tabpanel">
+            <div class="upgrades-section">
+                <div class="upgrade" onclick="buyUpgrade('auto', 100)">
+                    <h3><i class="upgrade-icon fas fa-robot"></i> Автокликер</h3>
+                    <p>Автоматически генерирует энергию</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">100</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="auto-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade" onclick="buyUpgrade('power', 150)">
+                    <h3><i class="upgrade-icon fas fa-fist-raised"></i> Усилитель</h3>
+                    <p>+2 ⚡ за клик</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">150</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                </div>
+                
+                <div class="upgrade locked" id="critical-upgrade" onclick="buyUpgrade('critical', 300)">
+                    <h3><i class="upgrade-icon fas fa-bolt"></i> Критический удар</h3>
+                    <p>10% шанс x5</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">300</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 500 ⚡</div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="critical-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade locked" id="bonus-upgrade" onclick="buyUpgrade('bonus', 500)">
+                    <h3><i class="upgrade-icon fas fa-gift"></i> Бонусный клик</h3>
+                    <p>Авто-клик каждые 5 сек</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">500</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 1000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="chain-upgrade" onclick="buyUpgrade('chain', 1000)">
+                    <h3><i class="upgrade-icon fas fa-link"></i> Цепная реакция</h3>
+                    <p>15% шанс цепочки</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">1000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 2000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="multiplier-upgrade" onclick="buyUpgrade('multiplier', 2500)">
+                    <h3><i class="upgrade-icon fas fa-rocket"></i> Множитель</h3>
+                    <p>+5% ко всем доходам</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">2500</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 5000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="golden-upgrade" onclick="buyUpgrade('golden', 5000)">
+                    <h3><i class="upgrade-icon fas fa-coins"></i> Золотой клик</h3>
+                    <p>2% шанс x10-100</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">5000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 10000 ⚡</div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="golden-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade locked" id="rain-upgrade" onclick="buyUpgrade('rain', 10000)">
+                    <h3><i class="upgrade-icon fas fa-cloud-rain"></i> Дождь кликов</h3>
+                    <p>10 кликов/мин</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">10000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 20000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="combo-upgrade" onclick="buyUpgrade('combo', 15000)">
+                    <h3><i class="upgrade-icon fas fa-fire"></i> Комбо</h3>
+                    <p>Последовательные клики</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">15000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 30000 ⚡</div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="combo-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade locked" id="timewarp-upgrade" onclick="buyUpgrade('timewarp', 25000)">
+                    <h3><i class="upgrade-icon fas fa-clock"></i> Искривление времени</h3>
+                    <p>+10% скорости</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">25000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 50000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="quantum-upgrade" onclick="buyUpgrade('quantum', 50000)">
+                    <h3><i class="upgrade-icon fas fa-atom"></i> Квантовый скачок</h3>
+                    <p>0.5% шанс x100-1000</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">50000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 100000 ⚡</div>
+                </div>
+                
+                <div class="upgrade locked" id="megaclick-upgrade" onclick="buyUpgrade('megaclick', 100000)">
+                    <h3><i class="upgrade-icon fas fa-meteor"></i> Мега-клик</h3>
+                    <p>x100 раз в минуту</p>
+                    <div class="upgrade-stats">
+                        <span>💰 <span class="upgrade-cost">100000</span></span>
+                        <span>📦 <span class="upgrade-owned">0</span></span>
+                    </div>
+                    <div class="lock-notice">🔒 200000 ⚡</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ПРЕСТИЖ -->
+        <div id="prestige" class="tab-content" role="tabpanel">
+            <div class="prestige-section">
+                <h3><i class="fas fa-star"></i> Престиж</h3>
+                <p style="margin-bottom: 15px; font-size: clamp(0.8rem, 2vw, 0.95rem);">Сбросьте прогресс за бонусный множитель!</p>
+                
+                <div class="prestige-info">
+                    <div class="prestige-stat">
+                        <div>Множитель</div>
+                        <div class="prestige-stat-value" id="prestige-multiplier">x1.0</div>
+                    </div>
+                    <div class="prestige-stat">
+                        <div>Следующий</div>
+                        <div class="prestige-stat-value" id="next-prestige">x1.1</div>
+                    </div>
+                    <div class="prestige-stat">
+                        <div>Престижей</div>
+                        <div class="prestige-stat-value" id="prestige-count">0</div>
+                    </div>
+                </div>
+                
+                <div style="max-width: 500px; margin: 0 auto;">
+                    <div style="display: flex; justify-content: space-between; font-size: clamp(0.7rem, 1.5vw, 0.85rem); margin-bottom: 5px;">
+                        <span>Прогресс</span>
+                        <span id="prestige-progress">0%</span>
+                    </div>
+                    <div class="progress-container" style="margin: 0;">
+                        <div class="progress-bar" id="prestige-progress-bar" style="width: 0%; height: 6px;"></div>
+                    </div>
+                </div>
+                
+                <button id="prestige-button" disabled>Нужно 50,000 ⚡</button>
+                
+                <div style="margin-top: 25px;">
+                    <h4 style="color: var(--gold-color); margin-bottom: 12px; font-size: clamp(1rem, 2.5vw, 1.2rem);">Престижные бонусы</h4>
+                    <div class="upgrades-section" style="grid-template-columns: 1fr; gap: 10px;">
+                        <div class="upgrade">
+                            <h3><i class="upgrade-icon fas fa-tachometer-alt"></i> Ускорение</h3>
+                            <p>Все процессы на 10% быстрее</p>
+                            <div class="upgrade-stats">
+                                <span>Требуется: 5 престижей</span>
+                                <span id="perk-1">🔒</span>
+                            </div>
+                        </div>
+                        
+                        <div class="upgrade">
+                            <h3><i class="upgrade-icon fas fa-money-bill-wave"></i> Улучшенный доход</h3>
+                            <p>Все доходы +15%</p>
+                            <div class="upgrade-stats">
+                                <span>Требуется: 10 престижей</span>
+                                <span id="perk-2">🔒</span>
+                            </div>
+                        </div>
+                        
+                        <div class="upgrade">
+                            <h3><i class="upgrade-icon fas fa-gem"></i> Золотое сердце</h3>
+                            <p>Шанс золотого клика x2</p>
+                            <div class="upgrade-stats">
+                                <span>Требуется: 25 престижей</span>
+                                <span id="perk-3">🔒</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ДОСТИЖЕНИЯ -->
+        <div id="achievements" class="tab-content" role="tabpanel">
+            <div class="upgrades-section">
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-hand-pointer"></i> Первые шаги</h3>
+                    <p>100 кликов</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-1">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-1-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-coins"></i> Первая тысяча</h3>
+                    <p>1000 ⚡</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-2">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-2-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-robot"></i> Автоматизация</h3>
+                    <p>5 автокликеров</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-3">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-3-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-bolt"></i> Критический успех</h3>
+                    <p>50 критических ударов</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-4">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-4-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-star"></i> Престиж</h3>
+                    <p>Первый престиж</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-5">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-5-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-gem"></i> Ветеран</h3>
+                    <p>10 престижей</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-6">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-6-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-rocket"></i> Миллионер</h3>
+                    <p>1,000,000 ⚡</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-7">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-7-progress"></div>
+                    </div>
+                </div>
+                
+                <div class="upgrade">
+                    <h3><i class="upgrade-icon fas fa-trophy"></i> Легенда</h3>
+                    <p>Все достижения</p>
+                    <div class="upgrade-stats">
+                        <span id="ach-8">0%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="ach-8-progress"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ПРОМОКОДЫ -->
+        <div id="promo" class="tab-content" role="tabpanel">
+            <div class="promo-section">
+                <h3><i class="fas fa-gift"></i> ПРОМОКОДЫ</h3>
+                <p style="font-size: clamp(0.7rem, 1.5vw, 0.85rem); opacity: 0.7; margin-bottom: 12px;">
+                    Вводите секретные коды для получения бонусов!
+                </p>
+                
+                <div class="promo-input-group">
+                    <input type="text" class="promo-input" id="promoInput" placeholder="Введите промокод..." maxlength="20" autocomplete="off">
+                    <button class="promo-btn" onclick="usePromo()">Активировать</button>
+                </div>
+                
+                <div class="promo-message" id="promoMessage"></div>
+                
+                <div style="margin-top: 15px;">
+                    <div style="font-size: clamp(0.6rem, 1.2vw, 0.7rem); opacity: 0.4; margin-bottom: 8px;">Доступные промокоды:</div>
+                    <div class="promo-list" id="promoList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- УВЕДОМЛЕНИЕ О ДОСТИЖЕНИИ -->
+    <div class="achievement-popup" id="achievementPopup">
+        <h4><span>🏆</span> Достижение!</h4>
+        <p id="achievementDesc"></p>
+        <div class="progress">
+            <div class="progress-bar"></div>
+        </div>
+    </div>
+    
+    <!-- УВЕДОМЛЕНИЕ ОБЩЕЕ -->
+    <div class="notification" id="notification">
+        <span class="icon" id="notifIcon">🎉</span>
+        <h3 id="notifTitle">Ура!</h3>
+        <p id="notifText"></p>
+        <div class="sub" id="notifSub"></div>
+    </div>
+
+    <script>
+        // ============================
+        // ИГРОВЫЕ ДАННЫЕ
+        // ============================
+        let game = {
+            score: 0,
+            totalScore: 0,
+            totalClicks: 0,
+            clickPower: 1,
+            prestigeMultiplier: 1,
+            prestigeCount: 0,
+            lastClickTime: 0,
+            comboCount: 0,
+            lastComboTime: 0,
+            comboMultiplier: 1,
+            criticalHits: 0,
+            goldenHits: 0,
+            chainHits: 0,
+            quantumHits: 0,
+            megaClicks: 0,
+            soundEnabled: true,
+            theme: 'dark',
+            godMode: false,
+            usedPromoCodes: [],
+            upgrades: {},
+            achievements: {},
+            lastSave: 0,
+            saveVersion: '2.0'
+        };
+        
+        // Шаблоны улучшений
+        const upgradeTemplates = {
+            auto: { baseCost: 100, owned: 0, power: 0.5 },
+            power: { baseCost: 150, owned: 0, power: 2 },
+            critical: { baseCost: 300, owned: 0, chance: 0.1, multiplier: 5 },
+            bonus: { baseCost: 500, owned: 0, interval: 5000 },
+            chain: { baseCost: 1000, owned: 0, chance: 0.15, maxChain: 5 },
+            multiplier: { baseCost: 2500, owned: 0, power: 0.05 },
+            golden: { baseCost: 5000, owned: 0, chance: 0.02, minMultiplier: 10, maxMultiplier: 100 },
+            rain: { baseCost: 10000, owned: 0, interval: 60000, clicks: 10 },
+            combo: { baseCost: 15000, owned: 0, maxCombo: 10, comboPower: 0.1, timeout: 2000 },
+            timewarp: { baseCost: 25000, owned: 0, speed: 0.1 },
+            quantum: { baseCost: 50000, owned: 0, chance: 0.005, minMultiplier: 100, maxMultiplier: 1000 },
+            megaclick: { baseCost: 100000, owned: 0, interval: 60000, power: 100 }
+        };
+        
+        // Шаблоны достижений
+        const achievementTemplates = {
+            firstClicks: { unlocked: false, goal: 100, name: "🎯 Первые шаги", desc: "100 кликов" },
+            firstThousand: { unlocked: false, goal: 1000, name: "💰 Первая тысяча", desc: "1000 ⚡" },
+            autoClickers: { unlocked: false, goal: 5, name: "🤖 Автоматизация", desc: "5 автокликеров" },
+            criticalSuccess: { unlocked: false, goal: 50, name: "⚡ Критический успех", desc: "50 критических ударов" },
+            firstPrestige: { unlocked: false, goal: 1, name: "⭐ Престиж", desc: "Первый престиж" },
+            veteran: { unlocked: false, goal: 10, name: "💎 Ветеран", desc: "10 престижей" },
+            millionaire: { unlocked: false, goal: 1000000, name: "🚀 Миллионер", desc: "1,000,000 ⚡" },
+            legend: { unlocked: false, goal: 8, name: "🏆 Легенда", desc: "Все достижения" }
+        };
+        
+        // ============================
+        // ПРОМОКОДЫ
+        // ============================
+        const promoCodes = {
+            'ULTRA100': { type: 'score', value: 100, desc: '+100 ⚡' },
+            'BOOST500': { type: 'score', value: 500, desc: '+500 ⚡' },
+            'MEGA1000': { type: 'score', value: 1000, desc: '+1000 ⚡' },
+            'GODMODE': { type: 'godmode', value: true, desc: '👾 Режим Бога' },
+            'UPGRADE10': { type: 'upgrade', upgrade: 'auto', count: 10, desc: '+10 Автокликеров' },
+            'POWER10': { type: 'upgrade', upgrade: 'power', count: 10, desc: '+10 Усилителей' },
+            'CRITICAL5': { type: 'upgrade', upgrade: 'critical', count: 5, desc: '+5 Критических' },
+            'GOLDEN3': { type: 'upgrade', upgrade: 'golden', count: 3, desc: '+3 Золотых' },
+            'PRESTIGE': { type: 'prestige', value: 1, desc: '+1 Престиж' },
+            'MILLION': { type: 'score', value: 1000000, desc: '+1,000,000 ⚡' },
+            'SECRET': { type: 'score', value: 9999, desc: '+9,999 ⚡' },
+            'HAPPY': { type: 'score', value: 777, desc: '+777 ⚡' },
+            'CLICKER': { type: 'score', value: 5000, desc: '+5,000 ⚡' },
+            'ULTIMATE': { type: 'score', value: 50000, desc: '+50,000 ⚡' },
+            'FREE': { type: 'score', value: 100, desc: '+100 ⚡' },
+        };
+        
+        // ============================
+        // DOM ЭЛЕМЕНТЫ
+        // ============================
+        const el = {
+            score: document.getElementById('score'),
+            cps: document.getElementById('cps'),
+            clicks: document.getElementById('clicks'),
+            total: document.getElementById('total'),
+            clicker: document.getElementById('clicker'),
+            multiplier: document.getElementById('multiplier'),
+            prestigeButton: document.getElementById('prestige-button'),
+            prestigeMultiplier: document.getElementById('prestige-multiplier'),
+            nextPrestige: document.getElementById('next-prestige'),
+            prestigeCount: document.getElementById('prestige-count'),
+            prestigeProgress: document.getElementById('prestige-progress'),
+            prestigeProgressBar: document.getElementById('prestige-progress-bar'),
+            achievementPopup: document.getElementById('achievementPopup'),
+            achievementDesc: document.getElementById('achievementDesc'),
+            notification: document.getElementById('notification'),
+            notifIcon: document.getElementById('notifIcon'),
+            notifTitle: document.getElementById('notifTitle'),
+            notifText: document.getElementById('notifText'),
+            notifSub: document.getElementById('notifSub'),
+            menu: document.getElementById('menu'),
+            menuButton: document.getElementById('menu-button'),
+            overlay: document.getElementById('overlay'),
+            saveIndicator: document.getElementById('saveIndicator'),
+            saveDot: document.getElementById('saveDot'),
+            saveText: document.getElementById('saveText')
+        };
+        
+        // ============================
+        // СИСТЕМА СОХРАНЕНИЯ (УЛУЧШЕННАЯ)
+        // ============================
+        function saveGame(showIndicator = true) {
+            try {
+                if (showIndicator) {
+                    el.saveIndicator.classList.add('saving');
+                    el.saveDot.style.background = '#ffcc00';
+                    el.saveText.textContent = 'Сохранение...';
+                }
+                
+                const saveData = {
+                    version: game.saveVersion,
+                    score: game.score,
+                    totalScore: game.totalScore,
+                    totalClicks: game.totalClicks,
+                    clickPower: game.clickPower,
+                    prestigeMultiplier: game.prestigeMultiplier,
+                    prestigeCount: game.prestigeCount,
+                    criticalHits: game.criticalHits,
+                    goldenHits: game.goldenHits,
+                    chainHits: game.chainHits,
+                    quantumHits: game.quantumHits,
+                    megaClicks: game.megaClicks,
+                    soundEnabled: game.soundEnabled,
+                    theme: game.theme,
+                    godMode: game.godMode,
+                    usedPromoCodes: game.usedPromoCodes || [],
+                    upgrades: {},
+                    achievements: {},
+                    lastSave: Date.now()
+                };
+                
+                for (const type in game.upgrades) {
+                    saveData.upgrades[type] = { owned: game.upgrades[type].owned };
+                }
+                
+                for (const id in game.achievements) {
+                    saveData.achievements[id] = { unlocked: game.achievements[id].unlocked };
+                }
+                
+                // Сохраняем в localStorage
+                localStorage.setItem('ultraClickerProMobileSave', JSON.stringify(saveData));
+                
+                // Также сохраняем в sessionStorage как резерв
+                try {
+                    sessionStorage.setItem('ultraClickerProMobileSave_backup', JSON.stringify(saveData));
+                } catch(e) {}
+                
+                game.lastSave = Date.now();
+                
+                if (showIndicator) {
+                    setTimeout(() => {
+                        el.saveIndicator.classList.remove('saving');
+                        el.saveIndicator.classList.add('saved');
+                        el.saveDot.style.background = '#00ff77';
+                        el.saveText.textContent = 'Сохранено!';
+                        
+                        setTimeout(() => {
+                            el.saveIndicator.classList.remove('saved');
+                            el.saveDot.style.background = 'rgba(255,255,255,0.2)';
+                            el.saveText.textContent = 'Сохранено';
+                        }, 2000);
+                    }, 500);
+                }
+                
+                return true;
+            } catch (e) {
+                console.error('Ошибка сохранения:', e);
+                if (showIndicator) {
+                    el.saveText.textContent = 'Ошибка!';
+                    setTimeout(() => {
+                        el.saveText.textContent = 'Сохранено';
+                        el.saveIndicator.classList.remove('saving');
+                    }, 1500);
+                }
+                return false;
+            }
+        }
+        
+        function loadGame() {
+            try {
+                let savedData = null;
+                let dataSource = 'localStorage';
+                
+                // Пытаемся загрузить из localStorage
+                const saved = localStorage.getItem('ultraClickerProMobileSave');
+                if (saved) {
+                    savedData = JSON.parse(saved);
+                }
+                
+                // Если нет, пробуем из sessionStorage (резерв)
+                if (!savedData) {
+                    const backup = sessionStorage.getItem('ultraClickerProMobileSave_backup');
+                    if (backup) {
+                        savedData = JSON.parse(backup);
+                        dataSource = 'sessionStorage (резерв)';
+                    }
+                }
+                
+                if (!savedData) {
+                    console.log('Сохранение не найдено, создаем новую игру');
+                    return false;
+                }
+                
+                // Загрузка данных
+                game.score = savedData.score || 0;
+                game.totalScore = savedData.totalScore || 0;
+                game.totalClicks = savedData.totalClicks || 0;
+                game.clickPower = savedData.clickPower || 1;
+                game.prestigeMultiplier = savedData.prestigeMultiplier || 1;
+                game.prestigeCount = savedData.prestigeCount || 0;
+                game.criticalHits = savedData.criticalHits || 0;
+                game.goldenHits = savedData.goldenHits || 0;
+                game.chainHits = savedData.chainHits || 0;
+                game.quantumHits = savedData.quantumHits || 0;
+                game.megaClicks = savedData.megaClicks || 0;
+                game.soundEnabled = savedData.soundEnabled !== undefined ? savedData.soundEnabled : true;
+                game.theme = savedData.theme || 'dark';
+                game.godMode = savedData.godMode || false;
+                game.usedPromoCodes = savedData.usedPromoCodes || [];
+                game.saveVersion = savedData.version || '1.0';
+                
+                // Загрузка улучшений
+                if (savedData.upgrades) {
+                    for (const type in savedData.upgrades) {
+                        if (game.upgrades[type]) {
+                            game.upgrades[type].owned = savedData.upgrades[type].owned || 0;
+                        }
+                    }
+                }
+                
+                // Загрузка достижений
+                if (savedData.achievements) {
+                    for (const id in savedData.achievements) {
+                        if (game.achievements[id]) {
+                            game.achievements[id].unlocked = savedData.achievements[id].unlocked || false;
+                        }
+                    }
+                }
+                
+                // Восстановление состояния Режима Бога
+                if (game.godMode) {
+                    document.getElementById('godModeText').textContent = 'РЕЖИМ БОГА: ВКЛ';
+                    document.getElementById('godModeText').style.color = '#ff6600';
+                    document.getElementById('godModeBtn').style.borderColor = '#ff6600';
+                }
+                
+                console.log(`Игра загружена из ${dataSource}!`);
+                console.log(`Прогресс: ${game.totalScore.toLocaleString()} ⚡, ${game.totalClicks} кликов`);
+                return true;
+            } catch (e) {
+                console.error('Ошибка загрузки игры:', e);
+                return false;
+            }
+        }
+        
+        function manualSave() {
+            if (saveGame(true)) {
+                showNotification('💾', 'Сохранено!', 'Игра успешно сохранена', new Date().toLocaleTimeString());
+            } else {
+                showNotification('❌', 'Ошибка!', 'Не удалось сохранить игру', 'Попробуйте еще раз');
+            }
+        }
+        
+        function manualLoad() {
+            if (loadGame()) {
+                updateUI();
+                checkUnlocks();
+                checkAchievements();
+                updatePromoList();
+                showNotification('📥', 'Загружено!', 'Игра успешно загружена', new Date().toLocaleTimeString());
+            } else {
+                showNotification('❌', 'Ошибка!', 'Не удалось загрузить игру', 'Сохранение не найдено');
+            }
+        }
+        
+        // Экстренное сохранение при потере фокуса/закрытии
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                saveGame(false);
+            }
+        });
+        
+        window.addEventListener('beforeunload', function() {
+            saveGame(false);
+        });
+        
+        window.addEventListener('pagehide', function() {
+            saveGame(false);
+        });
+        
+        // ============================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ============================
+        function initGame() {
+            // Инициализация данных
+            game.upgrades = JSON.parse(JSON.stringify(upgradeTemplates));
+            game.achievements = JSON.parse(JSON.stringify(achievementTemplates));
+            
+            // Загрузка сохранения
+            const loaded = loadGame();
+            
+            // Настройка UI
+            setupEventListeners();
+            startGameLoops();
+            updateUI();
+            checkUnlocks();
+            checkAchievements();
+            applyTheme();
+            updatePromoList();
+            
+            // Показываем уведомление о загрузке
+            if (loaded && game.totalScore > 0) {
+                setTimeout(() => {
+                    showNotification('📥', 'Игра загружена!', 
+                        `${game.totalScore.toLocaleString()} ⚡, ${game.totalClicks} кликов`,
+                        `Последнее сохранение: ${new Date(game.lastSave).toLocaleTimeString()}`
+                    );
+                }, 500);
+            }
+            
+            // Защита от скролла на мобильных
+            document.addEventListener('touchmove', function(e) {
+                if (e.target.closest('#menu') || e.target.closest('.modal')) return;
+            }, { passive: true });
+        }
+        
+        // ============================
+        // СОБЫТИЯ
+        // ============================
+        function setupEventListeners() {
+            el.clicker.addEventListener('click', handleClick);
+            el.clicker.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                handleClick();
+            }, { passive: false });
+            
+            el.prestigeButton.addEventListener('click', handlePrestige);
+            el.menuButton.addEventListener('click', toggleMenu);
+            el.overlay.addEventListener('click', toggleMenu);
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (el.menu.classList.contains('show')) toggleMenu();
+                    document.querySelectorAll('.modal.show').forEach(m => hideModal(m.id));
+                }
+            });
+            
+            document.getElementById('promoInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') usePromo();
+            });
+        }
+        
+        // ============================
+        // ОБРАБОТКА КЛИКА
+        // ============================
+        function handleClick() {
+            const now = Date.now();
+            if (now - game.lastClickTime < 50) return;
+            
+            if (game.godMode) {
+                addScore(game.clickPower * 100 * game.prestigeMultiplier);
+                createParticles(30, '#ff6600');
+                showFloatingText('👾 GOD', '#ff6600');
+                game.lastClickTime = now;
+                return;
+            }
+            
+            if (game.upgrades.combo && game.upgrades.combo.owned > 0) {
+                if (now - game.lastComboTime > game.upgrades.combo.timeout) {
+                    game.comboCount = 0;
+                    game.comboMultiplier = 1;
+                }
+                game.comboCount = Math.min(game.comboCount + 1, 
+                    game.upgrades.combo.maxCombo * game.upgrades.combo.owned);
+                game.comboMultiplier = 1 + (game.comboCount * game.upgrades.combo.comboPower);
+                game.lastComboTime = now;
+            }
+            
+            game.lastClickTime = now;
+            game.totalClicks++;
+            
+            let clickValue = game.clickPower * game.prestigeMultiplier * game.comboMultiplier;
+            
+            if (game.upgrades.critical && game.upgrades.critical.owned > 0) {
+                const criticalChance = game.upgrades.critical.chance * game.upgrades.critical.owned;
+                if (Math.random() < criticalChance) {
+                    clickValue *= game.upgrades.critical.multiplier;
+                    game.criticalHits++;
+                    createParticles(20, '#ff00ff');
+                    showFloatingText('CRIT!', '#ff00ff');
+                    el.clicker.classList.add('shake');
+                    setTimeout(() => el.clicker.classList.remove('shake'), 500);
+                }
+            }
+            
+            if (game.upgrades.golden && game.upgrades.golden.owned > 0) {
+                if (Math.random() < game.upgrades.golden.chance) {
+                    const goldenMultiplier = Math.floor(
+                        Math.random() * (game.upgrades.golden.maxMultiplier - game.upgrades.golden.minMultiplier + 1) + 
+                        game.upgrades.golden.minMultiplier
+                    );
+                    clickValue *= goldenMultiplier;
+                    game.goldenHits++;
+                    createParticles(50, '#ffcc00');
+                    showFloatingText('GOLDEN!', '#ffcc00');
+                    el.clicker.classList.add('pulse');
+                    setTimeout(() => el.clicker.classList.remove('pulse'), 500);
+                }
+            }
+            
+            if (game.upgrades.quantum && game.upgrades.quantum.owned > 0) {
+                if (Math.random() < game.upgrades.quantum.chance) {
+                    const quantumMultiplier = Math.floor(
+                        Math.random() * (game.upgrades.quantum.maxMultiplier - game.upgrades.quantum.minMultiplier + 1) + 
+                        game.upgrades.quantum.minMultiplier
+                    );
+                    clickValue *= quantumMultiplier;
+                    game.quantumHits++;
+                    createParticles(100, '#7f00ff');
+                    showFloatingText('QUANTUM!', '#7f00ff');
+                    el.clicker.style.transform = 'scale(1.3)';
+                    setTimeout(() => el.clicker.style.transform = 'scale(1)', 300);
+                }
+            }
+            
+            if (game.upgrades.chain && game.upgrades.chain.owned > 0) {
+                let chains = 0;
+                const maxChains = game.upgrades.chain.maxChain * game.upgrades.chain.owned;
+                while (Math.random() < game.upgrades.chain.chance && chains < maxChains) {
+                    chains++;
+                    clickValue += game.clickPower * game.prestigeMultiplier * game.comboMultiplier;
+                }
+                if (chains > 0) {
+                    game.chainHits += chains;
+                    createParticles(chains * 3, '#00ff88');
+                    showFloatingText('CHAIN!', '#00ff88');
+                }
+            }
+            
+            addScore(clickValue);
+            createParticles(5 + Math.floor(clickValue / 10), '#00f7ff');
+            
+            el.clicker.style.transform = 'scale(0.93)';
+            setTimeout(() => {
+                el.clicker.style.transform = 'scale(1)';
+            }, 100);
+            
+            el.clicks.textContent = game.totalClicks.toLocaleString();
+        }
+        
+        // ============================
+        // ИГРОВЫЕ МЕХАНИКИ
+        // ============================
+        function addScore(amount) {
+            const multiplier = getMultiplier();
+            const finalAmount = amount * multiplier;
+            game.score += finalAmount;
+            game.totalScore += finalAmount;
+            updateUI();
+        }
+        
+        function getMultiplier() {
+            let multiplier = 1;
+            if (game.upgrades.multiplier && game.upgrades.multiplier.owned > 0) {
+                multiplier += game.upgrades.multiplier.owned * game.upgrades.multiplier.power;
+            }
+            if (game.prestigeCount >= 10) multiplier *= 1.15;
+            return multiplier * game.prestigeMultiplier;
+        }
+        
+        function getTimeWarpMultiplier() {
+            let speed = 1;
+            if (game.upgrades.timewarp) {
+                speed += game.upgrades.timewarp.owned * game.upgrades.timewarp.speed;
+            }
+            if (game.prestigeCount >= 5) speed *= 1.1;
+            return speed;
+        }
+        
+        function buyUpgrade(type, baseCost) {
+            const upgrade = game.upgrades[type];
+            if (!upgrade) return;
+            
+            const cost = getUpgradeCost(type);
+            
+            if (game.score >= cost) {
+                game.score -= cost;
+                upgrade.owned++;
+                
+                createParticles(15, '#00ff88');
+                showFloatingText('УЛУЧШЕНО!', '#00ff88');
+                el.clicker.classList.add('pulse');
+                setTimeout(() => el.clicker.classList.remove('pulse'), 500);
+                
+                if (upgrade.owned === 1) {
+                    const element = document.getElementById(`${type}-upgrade`);
+                    if (element) {
+                        element.classList.remove('locked');
+                        const unlockEffect = document.createElement('div');
+                        unlockEffect.className = 'unlock-effect';
+                        element.appendChild(unlockEffect);
+                        setTimeout(() => unlockEffect.remove(), 1000);
+                    }
+                }
+                
+                updateUI();
+                saveGame(false);
+                checkAchievements();
+            }
+        }
+        
+        function getUpgradeCost(type) {
+            const upgrade = game.upgrades[type];
+            if (!upgrade) return 0;
+            return Math.floor(upgrade.baseCost * Math.pow(1.5, upgrade.owned));
+        }
+        
+        function handlePrestige() {
+            const prestigeBonus = Math.floor(Math.sqrt(game.totalScore / 50000));
+            if (prestigeBonus < 1) return;
+            
+            game.prestigeMultiplier += prestigeBonus * 0.1;
+            game.prestigeCount++;
+            
+            resetGame();
+            
+            createParticles(200, '#ffffff');
+            showFloatingText('PRESTIGE!', '#ffffff');
+            
+            checkAchievements();
+            saveGame(false);
+        }
+        
+        function resetGame() {
+            game.score = 0;
+            game.totalScore = 0;
+            game.totalClicks = 0;
+            game.clickPower = 1;
+            game.comboCount = 0;
+            game.comboMultiplier = 1;
+            game.criticalHits = 0;
+            game.goldenHits = 0;
+            game.chainHits = 0;
+            game.quantumHits = 0;
+            game.megaClicks = 0;
+            
+            for (const type in game.upgrades) {
+                game.upgrades[type].owned = 0;
+            }
+            
+            updateUI();
+        }
+        
+        // ============================
+        // ИГРОВЫЕ ЦИКЛЫ
+        // ============================
+        function startGameLoops() {
+            // Автокликеры
+            setInterval(() => {
+                if (game.upgrades.auto && game.upgrades.auto.owned > 0) {
+                    const autoValue = game.upgrades.auto.owned * game.upgrades.auto.power * 
+                        getTimeWarpMultiplier() * getMultiplier();
+                    addScore(autoValue);
+                }
+            }, 1000 / getTimeWarpMultiplier());
+            
+            // Бонусные клики
+            setInterval(() => {
+                if (game.upgrades.bonus && game.upgrades.bonus.owned > 0) {
+                    for (let i = 0; i < game.upgrades.bonus.owned; i++) {
+                        setTimeout(() => {
+                            handleClick();
+                            showFloatingText('+BONUS', '#00ff88');
+                        }, i * 200 / getTimeWarpMultiplier());
+                    }
+                }
+            }, game.upgrades.bonus ? game.upgrades.bonus.interval / getTimeWarpMultiplier() : 5000);
+            
+            // Дождь кликов
+            setInterval(() => {
+                if (game.upgrades.rain && game.upgrades.rain.owned > 0) {
+                    const clicks = game.upgrades.rain.owned * game.upgrades.rain.clicks;
+                    for (let i = 0; i < clicks; i++) {
+                        setTimeout(() => {
+                            handleClick();
+                            if (i % 5 === 0) {
+                                showFloatingText('RAIN!', '#0099ff');
+                            }
+                        }, i * 50 / getTimeWarpMultiplier());
+                    }
+                    createParticles(100, '#0099ff');
+                }
+            }, game.upgrades.rain ? game.upgrades.rain.interval / getTimeWarpMultiplier() : 60000);
+            
+            // Мега-клик
+            setInterval(() => {
+                if (game.upgrades.megaclick && game.upgrades.megaclick.owned > 0) {
+                    const megaPower = game.upgrades.megaclick.power * game.upgrades.megaclick.owned;
+                    const megaValue = game.clickPower * megaPower * game.prestigeMultiplier * getMultiplier();
+                    addScore(megaValue);
+                    game.megaClicks++;
+                    createParticles(50, '#ff4400');
+                    showFloatingText('MEGA!', '#ff4400');
+                    el.clicker.style.transform = 'scale(1.5)';
+                    setTimeout(() => el.clicker.style.transform = 'scale(1)', 500);
+                }
+            }, game.upgrades.megaclick ? game.upgrades.megaclick.interval / getTimeWarpMultiplier() : 60000);
+            
+            // АВТОСОХРАНЕНИЕ КАЖДЫЕ 10 СЕКУНД
+            setInterval(() => {
+                saveGame(true);
+            }, 10000);
+            
+            // Обновление UI
+            setInterval(() => {
+                updateUI();
+                checkAchievements();
+                checkUnlocks();
+                updateProgressBars();
+            }, 100);
+        }
+        
+        // ============================
+        // ОБНОВЛЕНИЕ UI
+        // ============================
+        function updateUI() {
+            el.score.textContent = Math.floor(game.score).toLocaleString();
+            el.total.textContent = Math.floor(game.totalScore).toLocaleString();
+            
+            let cps = 0;
+            if (game.upgrades.auto && game.upgrades.auto.owned > 0) {
+                cps += game.upgrades.auto.owned * game.upgrades.auto.power * getMultiplier();
+            }
+            if (game.upgrades.bonus && game.upgrades.bonus.owned > 0) {
+                cps += (game.upgrades.bonus.owned / (game.upgrades.bonus.interval / 1000)) * 
+                    game.clickPower * getMultiplier();
+            }
+            if (game.upgrades.rain && game.upgrades.rain.owned > 0) {
+                cps += (game.upgrades.rain.owned * game.upgrades.rain.clicks / (game.upgrades.rain.interval / 1000)) * 
+                    game.clickPower * getMultiplier();
+            }
+            if (game.upgrades.megaclick && game.upgrades.megaclick.owned > 0) {
+                cps += (game.upgrades.megaclick.owned * game.upgrades.megaclick.power / 
+                    (game.upgrades.megaclick.interval / 1000)) * game.clickPower * getMultiplier();
+            }
+            el.cps.textContent = cps.toFixed(1) + '/сек';
+            
+            el.multiplier.textContent = 'x' + getMultiplier().toFixed(1);
+            
+            el.prestigeMultiplier.textContent = 'x' + game.prestigeMultiplier.toFixed(1);
+            el.prestigeCount.textContent = game.prestigeCount;
+            
+            const nextBonus = Math.floor(Math.sqrt(game.totalScore / 50000) * 10);
+            el.nextPrestige.textContent = 'x' + (game.prestigeMultiplier + nextBonus / 10).toFixed(1);
+            
+            const progress = Math.min(100, (game.totalScore % 50000) / 50000 * 100);
+            el.prestigeProgress.textContent = progress.toFixed(0) + '%';
+            el.prestigeProgressBar.style.width = progress + '%';
+            
+            const canPrestige = game.totalScore >= 50000;
+            el.prestigeButton.disabled = !canPrestige;
+            el.prestigeButton.textContent = canPrestige ? 
+                `⭐ Престиж (+${Math.floor(Math.sqrt(game.totalScore / 50000) * 10)}%)` : 
+                `Нужно ${(50000 - game.totalScore).toLocaleString()} ⚡`;
+            
+            for (const type in game.upgrades) {
+                const elements = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-cost`);
+                elements.forEach(el => {
+                    el.textContent = getUpgradeCost(type);
+                });
+                
+                const ownedElements = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-owned`);
+                ownedElements.forEach(el => {
+                    el.textContent = game.upgrades[type].owned;
+                });
+                
+                const buttons = document.querySelectorAll(`.upgrade[onclick*="${type}"]`);
+                buttons.forEach(button => {
+                    button.classList.toggle('disabled', game.score < getUpgradeCost(type));
+                });
+            }
+            
+            document.getElementById('perk-1').textContent = game.prestigeCount >= 5 ? '✅' : '🔒';
+            document.getElementById('perk-1').style.color = game.prestigeCount >= 5 ? '#00ff88' : '#ff4444';
+            document.getElementById('perk-2').textContent = game.prestigeCount >= 10 ? '✅' : '🔒';
+            document.getElementById('perk-2').style.color = game.prestigeCount >= 10 ? '#00ff88' : '#ff4444';
+            document.getElementById('perk-3').textContent = game.prestigeCount >= 25 ? '✅' : '🔒';
+            document.getElementById('perk-3').style.color = game.prestigeCount >= 25 ? '#00ff88' : '#ff4444';
+        }
+        
+        function updateProgressBars() {
+            if (game.upgrades.auto && game.upgrades.auto.owned > 0) {
+                const interval = 1000 / getTimeWarpMultiplier();
+                const elapsed = Date.now() % interval;
+                const progress = (elapsed / interval) * 100;
+                const bar = document.getElementById('auto-progress');
+                if (bar) bar.style.width = progress + '%';
+            }
+            
+            if (game.upgrades.combo && game.upgrades.combo.owned > 0) {
+                const maxCombo = game.upgrades.combo.maxCombo * game.upgrades.combo.owned;
+                const progress = (game.comboCount / maxCombo) * 100;
+                const bar = document.getElementById('combo-progress');
+                if (bar) bar.style.width = Math.min(100, progress) + '%';
+            }
+        }
+        
+        function checkUnlocks() {
+            const unlockThresholds = {
+                critical: 500,
+                bonus: 1000,
+                chain: 2000,
+                multiplier: 5000,
+                golden: 10000,
+                rain: 20000,
+                combo: 30000,
+                timewarp: 50000,
+                quantum: 100000,
+                megaclick: 200000
+            };
+            
+            for (const type in unlockThresholds) {
+                const element = document.getElementById(`${type}-upgrade`);
+                if (element && element.classList.contains('locked') && 
+                    game.totalScore >= unlockThresholds[type]) {
+                    element.classList.remove('locked');
+                    const unlockEffect = document.createElement('div');
+                    unlockEffect.className = 'unlock-effect';
+                    element.appendChild(unlockEffect);
+                    setTimeout(() => unlockEffect.remove(), 1000);
+                    showFloatingText('РАЗБЛОКИРОВАНО!', '#ff00ff');
+                }
+            }
+        }
+        
+        // ============================
+        // ДОСТИЖЕНИЯ
+        // ============================
+        function checkAchievements() {
+            const templates = achievementTemplates;
+            const progressData = {};
+            
+            for (const id in templates) {
+                let progress = 0;
+                const goal = templates[id].goal;
+                
+                switch(id) {
+                    case 'firstClicks': progress = game.totalClicks / goal * 100; break;
+                    case 'firstThousand': progress = game.totalScore / goal * 100; break;
+                    case 'autoClickers': progress = (game.upgrades.auto ? game.upgrades.auto.owned : 0) / goal * 100; break;
+                    case 'criticalSuccess': progress = game.criticalHits / goal * 100; break;
+                    case 'firstPrestige': progress = game.prestigeCount / goal * 100; break;
+                    case 'veteran': progress = game.prestigeCount / goal * 100; break;
+                    case 'millionaire': progress = game.totalScore / goal * 100; break;
+                    case 'legend': progress = getAchievementCount() / goal * 100; break;
+                }
+                progressData[id] = Math.min(100, progress);
+            }
+            
+            const achMap = {
+                firstClicks: 1, firstThousand: 2, autoClickers: 3, criticalSuccess: 4,
+                firstPrestige: 5, veteran: 6, millionaire: 7, legend: 8
+            };
+            
+            for (const id in templates) {
+                const unlocked = game.achievements[id] && game.achievements[id].unlocked;
+                const progress = progressData[id] || 0;
+                
+                const statusEl = document.getElementById(`ach-${achMap[id]}`);
+                const progressEl = document.getElementById(`ach-${achMap[id]}-progress`);
+                
+                if (statusEl) {
+                    statusEl.textContent = unlocked ? '✅' : Math.round(progress) + '%';
+                    statusEl.style.color = unlocked ? '#00ff88' : '#ffaa00';
+                }
+                
+                if (progressEl) {
+                    progressEl.style.width = progress + '%';
+                    progressEl.style.background = unlocked ? '#00ff88' : '#ffaa00';
+                }
+            }
+            
+            for (const id in templates) {
+                const achievement = game.achievements[id];
+                if (!achievement || !achievement.unlocked) {
+                    let completed = false;
+                    
+                    switch(id) {
+                        case 'firstClicks': completed = game.totalClicks >= templates[id].goal; break;
+                        case 'firstThousand': completed = game.totalScore >= templates[id].goal; break;
+                        case 'autoClickers': completed = (game.upgrades.auto ? game.upgrades.auto.owned : 0) >= templates[id].goal; break;
+                        case 'criticalSuccess': completed = game.criticalHits >= templates[id].goal; break;
+                        case 'firstPrestige': completed = game.prestigeCount >= templates[id].goal; break;
+                        case 'veteran': completed = game.prestigeCount >= templates[id].goal; break;
+                        case 'millionaire': completed = game.totalScore >= templates[id].goal; break;
+                        case 'legend': completed = getAchievementCount() >= templates[id].goal; break;
+                    }
+                    
+                    if (completed) {
+                        game.achievements[id] = { unlocked: true };
+                        showAchievement(templates[id].name, templates[id].desc);
+                        saveGame(false);
+                    }
+                }
+            }
+        }
+        
+        function getAchievementCount() {
+            let count = 0;
+            for (const id in game.achievements) {
+                if (game.achievements[id] && game.achievements[id].unlocked) count++;
+            }
+            return count;
+        }
+        
+        function showAchievement(name, desc) {
+            el.achievementDesc.textContent = `${name}: ${desc}`;
+            el.achievementPopup.classList.add('show');
+            setTimeout(() => {
+                el.achievementPopup.classList.remove('show');
+            }, 3500);
+        }
+        
+        // ============================
+        // ВИЗУАЛЬНЫЕ ЭФФЕКТЫ
+        // ============================
+        function createParticles(count, color) {
+            const container = el.clicker;
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.cssText = `
+                    position: absolute;
+                    width: ${3 + Math.random() * 6}px;
+                    height: ${3 + Math.random() * 6}px;
+                    background: ${color};
+                    border-radius: 50%;
+                    pointer-events: none;
+                    z-index: 5;
+                    left: ${50 + (Math.random() - 0.5) * 30}%;
+                    top: ${50 + (Math.random() - 0.5) * 30}%;
+                    animation: float ${0.5 + Math.random() * 1.5}s ease-out forwards;
+                    box-shadow: 0 0 ${5 + Math.random() * 10}px ${color};
+                `;
+                container.appendChild(particle);
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+        
+        function showFloatingText(text, color) {
+            const el2 = document.createElement('div');
+            el2.className = 'floating-text';
+            el2.style.cssText = `
+                position: absolute;
+                font-weight: bold;
+                pointer-events: none;
+                z-index: 20;
+                font-size: ${1 + Math.random() * 1.5}rem;
+                white-space: nowrap;
+                color: ${color};
+                text-shadow: 0 0 20px ${color};
+                left: ${50 + (Math.random() - 0.5) * 20}%;
+                top: 55%;
+                animation: float-text 1.5s ease-out forwards;
+            `;
+            el2.textContent = text;
+            document.getElementById('clicker').appendChild(el2);
+            setTimeout(() => el2.remove(), 1600);
+        }
+        
+        // ============================
+        // ПРОМОКОДЫ
+        // ============================
+        function usePromo() {
+            const input = document.getElementById('promoInput');
+            const code = input.value.trim().toUpperCase();
+            const msg = document.getElementById('promoMessage');
+            
+            if (!code) {
+                msg.textContent = '❌ Введите промокод!';
+                msg.className = 'promo-message error';
+                return;
+            }
+            
+            if (game.usedPromoCodes.includes(code)) {
+                msg.textContent = '❌ Этот промокод уже использован!';
+                msg.className = 'promo-message error';
+                return;
+            }
+            
+            const promo = promoCodes[code];
+            if (!promo) {
+                msg.textContent = '❌ Неверный промокод!';
+                msg.className = 'promo-message error';
+                return;
+            }
+            
+            game.usedPromoCodes.push(code);
+            
+            let resultText = '';
+            let icon = '🎉';
+            
+            switch(promo.type) {
+                case 'score':
+                    game.score += promo.value;
+                    game.totalScore += promo.value;
+                    resultText = `+${promo.value.toLocaleString()} ⚡`;
+                    icon = '💰';
+                    break;
+                    
+                case 'godmode':
+                    game.godMode = true;
+                    document.getElementById('godModeText').textContent = 'РЕЖИМ БОГА: ВКЛ';
+                    document.getElementById('godModeText').style.color = '#ff6600';
+                    document.getElementById('godModeBtn').style.borderColor = '#ff6600';
+                    resultText = '👾 Режим Бога АКТИВИРОВАН!';
+                    icon = '👾';
+                    break;
+                    
+                case 'upgrade':
+                    if (game.upgrades[promo.upgrade]) {
+                        game.upgrades[promo.upgrade].owned += promo.count;
+                        resultText = `+${promo.count} ${promo.upgrade}`;
+                        icon = '⚡';
+                    }
+                    break;
+                    
+                case 'prestige':
+                    game.prestigeCount += promo.value;
+                    game.prestigeMultiplier += 0.1 * promo.value;
+                    resultText = `+${promo.value} Престиж!`;
+                    icon = '⭐';
+                    break;
+            }
+            
+            showNotification(icon, 'Промокод активирован!', resultText, `Код: ${code}`);
+            
+            msg.textContent = `✅ Промокод активирован! ${resultText}`;
+            msg.className = 'promo-message';
+            
+            input.value = '';
+            updatePromoList();
+            updateUI();
+            saveGame(false);
+            
+            createParticles(50, '#ffcc00');
+            showFloatingText('PROMO!', '#ffcc00');
+        }
+        
+        function updatePromoList() {
+            const list = document.getElementById('promoList');
+            const used = game.usedPromoCodes || [];
+            
+            const available = Object.keys(promoCodes).filter(code => !used.includes(code));
+            const display = available.slice(0, 8);
+            
+            list.innerHTML = display.map(code => 
+                `<span class="promo-tag">${code}</span>`
+            ).join('');
+            
+            if (display.length === 0) {
+                list.innerHTML = '<span style="font-size:0.7rem; opacity:0.3;">Все промокоды использованы!</span>';
+            }
+        }
+        
+        // ============================
+        // ЧИТ-МЕНЮ
+        // ============================
+        function toggleCheatMenu() {
+            const menu = document.getElementById('cheatMenu');
+            menu.classList.toggle('show');
+            
+            const btn = document.getElementById('cheatToggle');
+            if (menu.classList.contains('show')) {
+                btn.style.transform = 'rotate(180deg)';
+            } else {
+                btn.style.transform = 'rotate(0deg)';
+            }
+        }
+        
+        function cheatAddScore(amount) {
+            game.score += amount;
+            game.totalScore += amount;
+            updateUI();
+            showNotification('💰', 'Чит активирован!', `+${amount.toLocaleString()} ⚡`, '');
+            createParticles(30, '#ffcc00');
+            saveGame(false);
+        }
+        
+        function cheatAddUpgrade(type, count) {
+            if (game.upgrades[type]) {
+                game.upgrades[type].owned += count;
+                updateUI();
+                showNotification('⚡', 'Чит активирован!', `+${count} ${type}`, '');
+                createParticles(20, '#00ff88');
+                saveGame(false);
+            }
+        }
+        
+        function cheatMaxAll() {
+            for (const type in game.upgrades) {
+                game.upgrades[type].owned += 50;
+            }
+            game.score += 1000000;
+            game.totalScore += 1000000;
+            updateUI();
+            showNotification('💥', 'МАКСИМУМ!', 'Все улучшения x50 + 1M ⚡', '');
+            createParticles(100, '#ff6600');
+            saveGame(false);
+        }
+        
+        function cheatUnlockAll() {
+            const thresholds = {
+                critical: 500,
+                bonus: 1000,
+                chain: 2000,
+                multiplier: 5000,
+                golden: 10000,
+                rain: 20000,
+                combo: 30000,
+                timewarp: 50000,
+                quantum: 100000,
+                megaclick: 200000
+            };
+            
+            let unlocked = 0;
+            for (const type in thresholds) {
+                if (game.totalScore < thresholds[type]) {
+                    game.totalScore = thresholds[type];
+                    unlocked++;
+                }
+            }
+            
+            game.score = game.totalScore;
+            updateUI();
+            showNotification('🔓', 'Всё разблокировано!', `${unlocked} улучшений разблокировано`, '');
+            createParticles(80, '#7f00ff');
+            saveGame(false);
+        }
+        
+        function cheatPrestige() {
+            game.prestigeCount += 5;
+            game.prestigeMultiplier += 0.5;
+            showNotification('⭐', 'Престиж +5!', `Множитель: ${game.prestigeMultiplier.toFixed(1)}x`, '');
+            createParticles(50, '#ffffff');
+            updateUI();
+            saveGame(false);
+        }
+        
+        function cheatGodMode() {
+            game.godMode = !game.godMode;
+            const btn = document.getElementById('godModeText');
+            if (game.godMode) {
+                btn.textContent = 'РЕЖИМ БОГА: ВКЛ';
+                btn.style.color = '#ff6600';
+                document.getElementById('godModeBtn').style.borderColor = '#ff6600';
+                showNotification('👾', 'РЕЖИМ БОГА АКТИВИРОВАН!', 'Каждый клик x100', '');
+            } else {
+                btn.textContent = 'РЕЖИМ БОГА: ВЫКЛ';
+                btn.style.color = '';
+                document.getElementById('godModeBtn').style.borderColor = '';
+                showNotification('👾', 'Режим Бога отключен', '', '');
+            }
+            saveGame(false);
+        }
+        
+        function cheatReset() {
+            if (confirm('Сбросить весь прогресс?')) {
+                localStorage.removeItem('ultraClickerProMobileSave');
+                sessionStorage.removeItem('ultraClickerProMobileSave_backup');
+                location.reload();
+            }
+        }
+        
+        // ============================
+        // УВЕДОМЛЕНИЯ
+        // ============================
+        function showNotification(icon, title, text, sub) {
+            el.notifIcon.textContent = icon || '🎉';
+            el.notifTitle.textContent = title || 'Ура!';
+            el.notifText.textContent = text || '';
+            el.notifSub.textContent = sub || '';
+            
+            el.notification.classList.add('show');
+            clearTimeout(window.notifTimeout);
+            window.notifTimeout = setTimeout(() => {
+                el.notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // ============================
+        // МЕНЮ
+        // ============================
+        function toggleMenu() {
+            el.menu.classList.toggle('show');
+            el.overlay.classList.toggle('show');
+            document.body.classList.toggle('no-scroll');
+        }
+        
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
+            
+            if (tabId === 'promo') updatePromoList();
+        }
+        
+        function toggleTheme() {
+            const body = document.body;
+            const isLight = body.getAttribute('data-theme') === 'light';
+            
+            if (isLight) {
+                body.removeAttribute('data-theme');
+                game.theme = 'dark';
+                document.getElementById('theme-label').textContent = 'Темная тема';
+            } else {
+                body.setAttribute('data-theme', 'light');
+                game.theme = 'light';
+                document.getElementById('theme-label').textContent = 'Светлая тема';
+            }
+            
+            applyTheme();
+            saveGame(false);
+        }
+        
+        function applyTheme() {
+            const isLight = document.body.getAttribute('data-theme') === 'light';
+            const root = document.documentElement;
+            
+            if (isLight) {
+                root.style.setProperty('--dark-bg', '#f0f0f5');
+                root.style.setProperty('--darker-bg', '#e0e0e5');
+                root.style.setProperty('--text-color', '#1a1a2e');
+                root.style.setProperty('--upgrade-bg', 'rgba(200, 200, 220, 0.8)');
+            } else {
+                root.style.setProperty('--dark-bg', '#0a0a1a');
+                root.style.setProperty('--darker-bg', '#050510');
+                root.style.setProperty('--text-color', '#e0e0ff');
+                root.style.setProperty('--upgrade-bg', 'rgba(10, 20, 40, 0.8)');
+            }
+            
+            document.getElementById('theme-label').textContent = isLight ? 'Светлая тема' : 'Темная тема';
+        }
+        
+        function toggleSound() {
+            game.soundEnabled = !game.soundEnabled;
+            document.getElementById('sound-label').textContent = `Звуки: ${game.soundEnabled ? 'Вкл' : 'Выкл'}`;
+            saveGame(false);
+        }
+        
+        function showResetModal() {
+            toggleMenu();
+            document.getElementById('reset-modal').classList.add('show');
+            el.overlay.classList.add('show');
+        }
+        
+        function showStatsModal() {
+            toggleMenu();
+            const content = document.getElementById('stats-content');
+            content.innerHTML = `
+                <p><strong>Кликов:</strong> ${game.totalClicks.toLocaleString()}</p>
+                <p><strong>Всего ⚡:</strong> ${Math.floor(game.totalScore).toLocaleString()}</p>
+                <p><strong>Критических:</strong> ${game.criticalHits}</p>
+                <p><strong>Золотых:</strong> ${game.goldenHits}</p>
+                <p><strong>Цепных:</strong> ${game.chainHits}</p>
+                <p><strong>Квантовых:</strong> ${game.quantumHits}</p>
+                <p><strong>Мега-кликов:</strong> ${game.megaClicks}</p>
+                <p><strong>Престижей:</strong> ${game.prestigeCount}</p>
+                <p><strong>Достижений:</strong> ${getAchievementCount()}/${Object.keys(achievementTemplates).length}</p>
+                <p><strong>Промокодов:</strong> ${game.usedPromoCodes.length}/${Object.keys(promoCodes).length}</p>
+                <p><strong>Режим Бога:</strong> ${game.godMode ? '✅ ВКЛ' : '❌ ВЫКЛ'}</p>
+                <p style="font-size:0.7rem; opacity:0.5; margin-top:10px;">
+                    Последнее сохранение: ${game.lastSave ? new Date(game.lastSave).toLocaleString() : 'никогда'}
+                </p>
+            `;
+            document.getElementById('stats-modal').classList.add('show');
+            el.overlay.classList.add('show');
+        }
+        
+        function showHelpModal() {
+            toggleMenu();
+            document.getElementById('help-modal').classList.add('show');
+            el.overlay.classList.add('show');
+        }
+        
+        function showAboutModal() {
+            toggleMenu();
+            document.getElementById('about-modal').classList.add('show');
+            el.overlay.classList.add('show');
+        }
+        
+        function hideModal(id) {
+            document.getElementById(id).classList.remove('show');
+            el.overlay.classList.remove('show');
+        }
+        
+        function resetGame() {
+            localStorage.removeItem('ultraClickerProMobileSave');
+            sessionStorage.removeItem('ultraClickerProMobileSave_backup');
+            location.reload();
+        }
+        
+        // ============================
+        // ЗАПУСК
+        // ============================
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+        });
+        
+        // Экспорт для глобального доступа
+        window.buyUpgrade = buyUpgrade;
+        window.switchTab = switchTab;
+        window.toggleTheme = toggleTheme;
+        window.toggleSound = toggleSound;
+        window.manualSave = manualSave;
+        window.manualLoad = manualLoad;
+        window.showResetModal = showResetModal;
+        window.showStatsModal = showStatsModal;
+        window.showHelpModal = showHelpModal;
+        window.showAboutModal = showAboutModal;
+        window.hideModal = hideModal;
+        window.resetGame = resetGame;
+        window.toggleMenu = toggleMenu;
+        window.toggleCheatMenu = toggleCheatMenu;
+        window.usePromo = usePromo;
+        window.cheatAddScore = cheatAddScore;
+        window.cheatAddUpgrade = cheatAddUpgrade;
+        window.cheatMaxAll = cheatMaxAll;
+        window.cheatUnlockAll = cheatUnlockAll;
+        window.cheatPrestige = cheatPrestige;
+        window.cheatGodMode = cheatGodMode;
+        window.cheatReset = cheatReset;
+        
+        // Добавляем недостающие стили
+        const styleSheet = document.createElement("style");
+        styleSheet.textContent = `
+            @keyframes float {
+                0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+            }
+            @keyframes float-text {
+                0% { transform: translateY(0) scale(1); opacity: 1; }
+                100% { transform: translateY(-80px) scale(1.2); opacity: 0; }
+            }
+            @keyframes unlock-pulse {
+                0% { opacity: 0; transform: scale(0.5); }
+                50% { opacity: 0.7; }
+                100% { opacity: 0; transform: scale(1.5); }
+            }
+            .unlock-effect {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                top: 0;
+                left: 0;
+                background: radial-gradient(circle, transparent 10%, var(--secondary-color) 100%);
+                opacity: 0;
+                animation: unlock-pulse 1s ease-out;
+                z-index: 1;
+                pointer-events: none;
+            }
+        `;
+        document.head.appendChild(styleSheet);
+    </script>
+</body>
+</html>
