@@ -1335,6 +1335,28 @@
             .save-indicator { top: 20px; left: 20px; }
             #firebase-status { top: 20px; right: 70px; }
         }
+
+        /* ===== АНИМАЦИИ ЧАСТИЦ ===== */
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx, 0), var(--ty, -100px)) scale(0); opacity: 0; }
+        }
+        @keyframes float-text {
+            0% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -120px) scale(1.5); opacity: 0; }
+        }
+        .unlock-effect {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 13px;
+            animation: unlockFlash 1s ease-out forwards;
+            pointer-events: none;
+            z-index: 4;
+        }
+        @keyframes unlockFlash {
+            0% { box-shadow: 0 0 0 0 rgba(255,0,255,0.8); background: rgba(255,0,255,0.3); }
+            100% { box-shadow: 0 0 0 30px rgba(255,0,255,0); background: transparent; }
+        }
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -1906,9 +1928,8 @@
         // ============================
         import { initializeApp } from "firebase/app";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "firebase/firestore";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "firebase/firestore";
         
-        // ТВОЙ КОНФИГ (из твоего скриншота)
         const firebaseConfig = {
             apiKey: "AIzaSyDrDs50W9fNz7WP7BOVbIEySOHyw2JEfMw",
             authDomain: "clickermobile-614d9.firebaseapp.com",
@@ -1919,22 +1940,17 @@
             measurementId: "G-3GCXEFD3NX"
         };
         
-        // Инициализация Firebase
         const app = initializeApp(firebaseConfig);
         const auth = getAuth();
         const db = getFirestore();
         
         let userId = null;
         let isCloudSaveReady = false;
-        let cloudSaveTimeout = null;
-        let lastCloudSave = 0;
         
-        // DOM элементы для статуса
         const fbStatus = document.getElementById('firebase-status');
         const fbText = document.getElementById('firebaseText');
         const cloudUserId = document.getElementById('cloudUserId');
         
-        // Функция обновления статуса Firebase
         function updateFirebaseStatus(online, msg) {
             if (online) {
                 fbStatus.className = 'online';
@@ -1968,10 +1984,7 @@
                 cloudUserId.textContent = '🆔 ' + userId.slice(0, 12) + '...';
                 updateFirebaseStatus(true, '✅ Подключен');
                 
-                // Загружаем данные из облака
                 await loadFromCloud();
-                
-                // Подписываемся на реальные обновления
                 setupRealtimeListener();
                 
                 console.log('Firebase: пользователь авторизован, UID:', userId);
@@ -1985,7 +1998,7 @@
         });
         
         // ============================
-        // РЕАЛЬНОЕ ВРЕМЯ (СЛУШАЕМ ИЗМЕНЕНИЯ)
+        // РЕАЛЬНОЕ ВРЕМЯ
         // ============================
         let unsubscribeRealtime = null;
         let isRealtimeUpdate = false;
@@ -1995,33 +2008,20 @@
                 unsubscribeRealtime();
                 unsubscribeRealtime = null;
             }
-            
             if (!userId) return;
             
             const userDocRef = doc(db, "users", userId);
-            
             unsubscribeRealtime = onSnapshot(userDocRef, (docSnap) => {
                 if (isRealtimeUpdate) return;
-                
                 if (docSnap.exists()) {
                     const data = docSnap.data();
-                    console.log('Realtime обновление:', data);
-                    
-                    // Обновляем игру из облака (без зацикливания)
                     isRealtimeUpdate = true;
-                    
-                    if (data.gameData) {
-                        const cloudData = data.gameData;
-                        // Обновляем только если данные в облаке новее
-                        if (cloudData.lastSave > game.lastSave) {
-                            applyCloudData(cloudData);
-                            saveGame(false);
-                            updateUI();
-                            checkAchievements();
-                            console.log('Realtime: данные обновлены из облака');
-                        }
+                    if (data.gameData && data.gameData.lastSave > game.lastSave) {
+                        applyCloudData(data.gameData);
+                        saveGame(false);
+                        updateUI();
+                        checkAchievements();
                     }
-                    
                     isRealtimeUpdate = false;
                 }
             }, (error) => {
@@ -2031,9 +2031,16 @@
         }
         
         // ============================
-        // ЗАГРУЗКА ИЗ ОБЛАКА
+        // ЗАГРУЗКА ИЗ ОБЛАКА (с защитой от возврата после сброса)
         // ============================
         async function loadFromCloud() {
+            // Если был сброс — не грузим облако, начинаем с нуля
+            if (localStorage.getItem('ultraClickerPro_resetPending') === '1') {
+                localStorage.removeItem('ultraClickerPro_resetPending');
+                console.log('Обнаружен сброс — облако не загружается');
+                return false;
+            }
+            
             if (!userId) {
                 console.log('Нет пользователя для загрузки');
                 return false;
@@ -2047,9 +2054,6 @@
                     const data = docSnap.data();
                     if (data.gameData) {
                         const cloudData = data.gameData;
-                        console.log('Загружено из облака:', cloudData);
-                        
-                        // Проверяем, что данные в облаке новее
                         if (cloudData.lastSave > game.lastSave || game.totalScore === 0) {
                             applyCloudData(cloudData);
                             updateUI();
@@ -2058,14 +2062,11 @@
                             console.log('Облачные данные применены');
                             return true;
                         } else {
-                            console.log('Локальные данные новее облачных');
-                            // Отправляем локальные данные в облако
                             await saveToCloud(false);
                             return true;
                         }
                     }
                 } else {
-                    // Если документа нет, создаем новый
                     console.log('Новый пользователь, создаем документ');
                     await saveToCloud(false);
                     return true;
@@ -2075,7 +2076,6 @@
                 updateFirebaseStatus(false, '⚠️ Ошибка загрузки');
                 return false;
             }
-            
             return false;
         }
         
@@ -2107,7 +2107,6 @@
                     }
                 }
             }
-            
             if (cloudData.achievements) {
                 for (const id in cloudData.achievements) {
                     if (game.achievements[id]) {
@@ -2115,26 +2114,18 @@
                     }
                 }
             }
-            
-            // Восстанавливаем Режим Бога
             if (game.godMode) {
                 document.getElementById('godModeText').textContent = 'РЕЖИМ БОГА: ВКЛ';
                 document.getElementById('godModeText').style.color = '#ff6600';
                 document.getElementById('godModeBtn').style.borderColor = '#ff6600';
             }
-            
-            console.log('Облачные данные применены');
         }
         
         // ============================
         // СОХРАНЕНИЕ В ОБЛАКО
         // ============================
         async function saveToCloud(showIndicator = true) {
-            if (!userId || !isCloudSaveReady) {
-                if (showIndicator) console.log('Не готово к сохранению в облако');
-                return false;
-            }
-            
+            if (!userId || !isCloudSaveReady) return false;
             try {
                 if (showIndicator) {
                     el.saveIndicator.classList.add('saving');
@@ -2160,11 +2151,9 @@
                     upgrades: {},
                     achievements: {}
                 };
-                
                 for (const type in game.upgrades) {
                     cloudData.upgrades[type] = { owned: game.upgrades[type].owned };
                 }
-                
                 for (const id in game.achievements) {
                     cloudData.achievements[id] = { unlocked: game.achievements[id].unlocked };
                 }
@@ -2176,7 +2165,6 @@
                 }, { merge: true });
                 
                 game.lastSave = Date.now();
-                lastCloudSave = Date.now();
                 
                 if (showIndicator) {
                     setTimeout(() => {
@@ -2184,7 +2172,6 @@
                         el.saveIndicator.classList.add('saved', 'cloud');
                         el.saveDot.style.background = '#4285F4';
                         el.saveText.textContent = '☁️ Сохранено!';
-                        
                         setTimeout(() => {
                             el.saveIndicator.classList.remove('saved', 'cloud');
                             el.saveDot.style.background = 'rgba(255,255,255,0.2)';
@@ -2192,7 +2179,6 @@
                         }, 2000);
                     }, 500);
                 }
-                
                 updateFirebaseStatus(true, '☁️ Сохранено');
                 return true;
             } catch (error) {
@@ -2233,21 +2219,28 @@
         // АВТОСОХРАНЕНИЕ В ОБЛАКО
         // ============================
         setInterval(() => {
-            if (userId && isCloudSaveReady) {
+            if (userId && isCloudSaveReady && window.__firebase?.isReady?.()) {
                 saveToCloud(false);
             }
-        }, 30000); // Каждые 30 секунд
+        }, 30000);
         
         // ============================
         // ЭКСПОРТ ДЛЯ ГЛОБАЛЬНОГО ДОСТУПА
         // ============================
         window.__firebase = {
-            auth,
-            db,
-            userId,
-            saveToCloud,
-            loadFromCloud,
-            isReady: () => isCloudSaveReady
+            auth, db, userId,
+            saveToCloud, loadFromCloud,
+            isReady: () => isCloudSaveReady,
+            deleteCloudData: async () => {
+                if (!userId) return false;
+                try {
+                    await deleteDoc(doc(db, "users", userId));
+                    return true;
+                } catch (e) {
+                    console.warn('deleteCloudData ошибка:', e);
+                    return false;
+                }
+            }
         };
         
         console.log('🔥 Firebase готов!');
@@ -2283,7 +2276,6 @@
             saveVersion: '2.1'
         };
         
-        // Шаблоны улучшений
         const upgradeTemplates = {
             auto: { baseCost: 100, owned: 0, power: 0.5 },
             power: { baseCost: 150, owned: 0, power: 2 },
@@ -2299,7 +2291,6 @@
             megaclick: { baseCost: 100000, owned: 0, interval: 60000, power: 100 }
         };
         
-        // Шаблоны достижений
         const achievementTemplates = {
             firstClicks: { unlocked: false, goal: 100, name: "🎯 Первые шаги", desc: "100 кликов" },
             firstThousand: { unlocked: false, goal: 1000, name: "💰 Первая тысяча", desc: "1000 ⚡" },
@@ -2311,9 +2302,6 @@
             legend: { unlocked: false, goal: 8, name: "🏆 Легенда", desc: "Все достижения" }
         };
         
-        // ============================
-        // ПРОМОКОДЫ
-        // ============================
         const promoCodes = {
             'ULTRA100': { type: 'score', value: 100, desc: '+100 ⚡' },
             'BOOST500': { type: 'score', value: 500, desc: '+500 ⚡' },
@@ -2364,11 +2352,10 @@
         };
         
         // ============================
-        // СИСТЕМА СОХРАНЕНИЯ (ЛОКАЛЬНАЯ)
+        // ЛОКАЛЬНОЕ СОХРАНЕНИЕ
         // ============================
         function saveGame(showIndicator = true) {
             try {
-                // Сначала сохраняем локально
                 const saveData = {
                     version: game.saveVersion,
                     score: game.score,
@@ -2390,30 +2377,24 @@
                     achievements: {},
                     lastSave: Date.now()
                 };
-                
                 for (const type in game.upgrades) {
                     saveData.upgrades[type] = { owned: game.upgrades[type].owned };
                 }
-                
                 for (const id in game.achievements) {
                     saveData.achievements[id] = { unlocked: game.achievements[id].unlocked };
                 }
-                
                 localStorage.setItem('ultraClickerProMobileSave', JSON.stringify(saveData));
                 game.lastSave = Date.now();
                 
-                // Показываем индикатор локального сохранения
                 if (showIndicator) {
                     el.saveIndicator.classList.add('saving');
                     el.saveDot.style.background = '#00f7ff';
                     el.saveText.textContent = 'Сохранение...';
-                    
                     setTimeout(() => {
                         el.saveIndicator.classList.remove('saving');
                         el.saveIndicator.classList.add('saved');
                         el.saveDot.style.background = '#00ff77';
                         el.saveText.textContent = 'Сохранено!';
-                        
                         setTimeout(() => {
                             el.saveIndicator.classList.remove('saved');
                             el.saveDot.style.background = 'rgba(255,255,255,0.2)';
@@ -2421,7 +2402,6 @@
                         }, 2000);
                     }, 500);
                 }
-                
                 return true;
             } catch (e) {
                 console.error('Ошибка локального сохранения:', e);
@@ -2433,7 +2413,6 @@
             try {
                 const saved = localStorage.getItem('ultraClickerProMobileSave');
                 if (!saved) return false;
-                
                 const savedData = JSON.parse(saved);
                 
                 game.score = savedData.score || 0;
@@ -2461,7 +2440,6 @@
                         }
                     }
                 }
-                
                 if (savedData.achievements) {
                     for (const id in savedData.achievements) {
                         if (game.achievements[id]) {
@@ -2469,14 +2447,11 @@
                         }
                     }
                 }
-                
                 if (game.godMode) {
                     document.getElementById('godModeText').textContent = 'РЕЖИМ БОГА: ВКЛ';
                     document.getElementById('godModeText').style.color = '#ff6600';
                     document.getElementById('godModeBtn').style.borderColor = '#ff6600';
                 }
-                
-                console.log('Игра загружена локально!');
                 return true;
             } catch (e) {
                 console.error('Ошибка загрузки:', e);
@@ -2502,11 +2477,9 @@
             }
         }
         
-        // Сохранение при закрытии
         document.addEventListener('visibilitychange', function() {
             if (document.hidden) saveGame(false);
         });
-        
         window.addEventListener('beforeunload', function() {
             saveGame(false);
         });
@@ -2569,7 +2542,7 @@
         }
         
         // ============================
-        // ОБРАБОТКА КЛИКА
+        // КЛИК
         // ============================
         function handleClick() {
             const now = Date.now();
@@ -2659,15 +2632,12 @@
             createParticles(5 + Math.floor(clickValue / 10), '#00f7ff');
             
             el.clicker.style.transform = 'scale(0.93)';
-            setTimeout(() => {
-                el.clicker.style.transform = 'scale(1)';
-            }, 100);
-            
+            setTimeout(() => { el.clicker.style.transform = 'scale(1)'; }, 100);
             el.clicks.textContent = game.totalClicks.toLocaleString();
         }
         
         // ============================
-        // ИГРОВЫЕ МЕХАНИКИ
+        // МЕХАНИКИ
         // ============================
         function addScore(amount) {
             const multiplier = getMultiplier();
@@ -2698,13 +2668,10 @@
         function buyUpgrade(type, baseCost) {
             const upgrade = game.upgrades[type];
             if (!upgrade) return;
-            
             const cost = getUpgradeCost(type);
-            
             if (game.score >= cost) {
                 game.score -= cost;
                 upgrade.owned++;
-                
                 createParticles(15, '#00ff88');
                 showFloatingText('УЛУЧШЕНО!', '#00ff88');
                 el.clicker.classList.add('pulse');
@@ -2720,7 +2687,6 @@
                         setTimeout(() => unlockEffect.remove(), 1000);
                     }
                 }
-                
                 updateUI();
                 saveGame(false);
                 checkAchievements();
@@ -2736,44 +2702,44 @@
         function handlePrestige() {
             const prestigeBonus = Math.floor(Math.sqrt(game.totalScore / 50000));
             if (prestigeBonus < 1) return;
-            
             game.prestigeMultiplier += prestigeBonus * 0.1;
             game.prestigeCount++;
-            
             resetGame();
-            
             createParticles(200, '#ffffff');
             showFloatingText('PRESTIGE!', '#ffffff');
-            
             checkAchievements();
             saveGame(false);
         }
         
-        function resetGame() {
-            game.score = 0;
-            game.totalScore = 0;
-            game.totalClicks = 0;
-            game.clickPower = 1;
-            game.comboCount = 0;
-            game.comboMultiplier = 1;
-            game.criticalHits = 0;
-            game.goldenHits = 0;
-            game.chainHits = 0;
-            game.quantumHits = 0;
-            game.megaClicks = 0;
-            
-            for (const type in game.upgrades) {
-                game.upgrades[type].owned = 0;
+        // ============================
+        // ПОЛНЫЙ СБРОС (кнопка «Да, сбросить»)
+        // ============================
+        async function resetGame() {
+            // 1. Флаг, чтобы после перезагрузки не грузить облако
+            localStorage.setItem('ultraClickerPro_resetPending', '1');
+            // 2. Локальная очистка
+            try {
+                localStorage.removeItem('ultraClickerProMobileSave');
+                sessionStorage.removeItem('ultraClickerProMobileSave_backup');
+            } catch (e) {
+                console.warn('Ошибка локальной очистки:', e);
             }
-            
-            updateUI();
+            // 3. Облачная очистка (не блокирует сброс)
+            try {
+                if (window.__firebase && window.__firebase.userId && window.__firebase.deleteCloudData) {
+                    await window.__firebase.deleteCloudData();
+                }
+            } catch (e) {
+                console.warn('Облачный сброс не удался (это нормально):', e);
+            }
+            // 4. Перезагрузка
+            location.reload();
         }
         
         // ============================
         // ИГРОВЫЕ ЦИКЛЫ
         // ============================
         function startGameLoops() {
-            // Автокликеры
             setInterval(() => {
                 if (game.upgrades.auto && game.upgrades.auto.owned > 0) {
                     const autoValue = game.upgrades.auto.owned * game.upgrades.auto.power * 
@@ -2782,7 +2748,6 @@
                 }
             }, 1000 / getTimeWarpMultiplier());
             
-            // Бонусные клики
             setInterval(() => {
                 if (game.upgrades.bonus && game.upgrades.bonus.owned > 0) {
                     for (let i = 0; i < game.upgrades.bonus.owned; i++) {
@@ -2794,23 +2759,19 @@
                 }
             }, game.upgrades.bonus ? game.upgrades.bonus.interval / getTimeWarpMultiplier() : 5000);
             
-            // Дождь кликов
             setInterval(() => {
                 if (game.upgrades.rain && game.upgrades.rain.owned > 0) {
                     const clicks = game.upgrades.rain.owned * game.upgrades.rain.clicks;
                     for (let i = 0; i < clicks; i++) {
                         setTimeout(() => {
                             handleClick();
-                            if (i % 5 === 0) {
-                                showFloatingText('RAIN!', '#0099ff');
-                            }
+                            if (i % 5 === 0) showFloatingText('RAIN!', '#0099ff');
                         }, i * 50 / getTimeWarpMultiplier());
                     }
                     createParticles(100, '#0099ff');
                 }
             }, game.upgrades.rain ? game.upgrades.rain.interval / getTimeWarpMultiplier() : 60000);
             
-            // Мега-клик
             setInterval(() => {
                 if (game.upgrades.megaclick && game.upgrades.megaclick.owned > 0) {
                     const megaPower = game.upgrades.megaclick.power * game.upgrades.megaclick.owned;
@@ -2824,18 +2785,16 @@
                 }
             }, game.upgrades.megaclick ? game.upgrades.megaclick.interval / getTimeWarpMultiplier() : 60000);
             
-            // АВТОСОХРАНЕНИЕ
-            setInterval(() => {
-                saveGame(true);
-            }, 10000);
+            // АВТОСОХРАНЕНИЕ ЛОКАЛЬНОЕ
+            setInterval(() => { saveGame(true); }, 10000);
             
-            // Обновление UI
+            // ОПТИМИЗАЦИЯ: обновление UI раз в 250 мс вместо 100
             setInterval(() => {
                 updateUI();
                 checkAchievements();
                 checkUnlocks();
                 updateProgressBars();
-            }, 100);
+            }, 250);
         }
         
         // ============================
@@ -2862,7 +2821,6 @@
                     (game.upgrades.megaclick.interval / 1000)) * game.clickPower * getMultiplier();
             }
             el.cps.textContent = cps.toFixed(1) + '/сек';
-            
             el.multiplier.textContent = 'x' + getMultiplier().toFixed(1);
             
             el.prestigeMultiplier.textContent = 'x' + game.prestigeMultiplier.toFixed(1);
@@ -2882,15 +2840,11 @@
                 `Нужно ${(50000 - game.totalScore).toLocaleString()} ⚡`;
             
             for (const type in game.upgrades) {
-                const elements = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-cost`);
-                elements.forEach(el => {
-                    el.textContent = getUpgradeCost(type);
-                });
+                const costEls = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-cost`);
+                costEls.forEach(el2 => { el2.textContent = getUpgradeCost(type); });
                 
-                const ownedElements = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-owned`);
-                ownedElements.forEach(el => {
-                    el.textContent = game.upgrades[type].owned;
-                });
+                const ownedEls = document.querySelectorAll(`.upgrade[onclick*="${type}"] .upgrade-owned`);
+                ownedEls.forEach(el2 => { el2.textContent = game.upgrades[type].owned; });
                 
                 const buttons = document.querySelectorAll(`.upgrade[onclick*="${type}"]`);
                 buttons.forEach(button => {
@@ -2914,7 +2868,6 @@
                 const bar = document.getElementById('auto-progress');
                 if (bar) bar.style.width = progress + '%';
             }
-            
             if (game.upgrades.combo && game.upgrades.combo.owned > 0) {
                 const maxCombo = game.upgrades.combo.maxCombo * game.upgrades.combo.owned;
                 const progress = (game.comboCount / maxCombo) * 100;
@@ -2925,18 +2878,10 @@
         
         function checkUnlocks() {
             const unlockThresholds = {
-                critical: 500,
-                bonus: 1000,
-                chain: 2000,
-                multiplier: 5000,
-                golden: 10000,
-                rain: 20000,
-                combo: 30000,
-                timewarp: 50000,
-                quantum: 100000,
-                megaclick: 200000
+                critical: 500, bonus: 1000, chain: 2000, multiplier: 5000,
+                golden: 10000, rain: 20000, combo: 30000, timewarp: 50000,
+                quantum: 100000, megaclick: 200000
             };
-            
             for (const type in unlockThresholds) {
                 const element = document.getElementById(`${type}-upgrade`);
                 if (element && element.classList.contains('locked') && 
@@ -2957,11 +2902,9 @@
         function checkAchievements() {
             const templates = achievementTemplates;
             const progressData = {};
-            
             for (const id in templates) {
                 let progress = 0;
                 const goal = templates[id].goal;
-                
                 switch(id) {
                     case 'firstClicks': progress = game.totalClicks / goal * 100; break;
                     case 'firstThousand': progress = game.totalScore / goal * 100; break;
@@ -2974,35 +2917,28 @@
                 }
                 progressData[id] = Math.min(100, progress);
             }
-            
             const achMap = {
                 firstClicks: 1, firstThousand: 2, autoClickers: 3, criticalSuccess: 4,
                 firstPrestige: 5, veteran: 6, millionaire: 7, legend: 8
             };
-            
             for (const id in templates) {
                 const unlocked = game.achievements[id] && game.achievements[id].unlocked;
                 const progress = progressData[id] || 0;
-                
                 const statusEl = document.getElementById(`ach-${achMap[id]}`);
                 const progressEl = document.getElementById(`ach-${achMap[id]}-progress`);
-                
                 if (statusEl) {
                     statusEl.textContent = unlocked ? '✅' : Math.round(progress) + '%';
                     statusEl.style.color = unlocked ? '#00ff88' : '#ffaa00';
                 }
-                
                 if (progressEl) {
                     progressEl.style.width = progress + '%';
                     progressEl.style.background = unlocked ? '#00ff88' : '#ffaa00';
                 }
             }
-            
             for (const id in templates) {
                 const achievement = game.achievements[id];
                 if (!achievement || !achievement.unlocked) {
                     let completed = false;
-                    
                     switch(id) {
                         case 'firstClicks': completed = game.totalClicks >= templates[id].goal; break;
                         case 'firstThousand': completed = game.totalScore >= templates[id].goal; break;
@@ -3013,7 +2949,6 @@
                         case 'millionaire': completed = game.totalScore >= templates[id].goal; break;
                         case 'legend': completed = getAchievementCount() >= templates[id].goal; break;
                     }
-                    
                     if (completed) {
                         game.achievements[id] = { unlocked: true };
                         showAchievement(templates[id].name, templates[id].desc);
@@ -3034,19 +2969,23 @@
         function showAchievement(name, desc) {
             el.achievementDesc.textContent = `${name}: ${desc}`;
             el.achievementPopup.classList.add('show');
-            setTimeout(() => {
-                el.achievementPopup.classList.remove('show');
-            }, 3500);
+            setTimeout(() => { el.achievementPopup.classList.remove('show'); }, 3500);
         }
         
         // ============================
-        // ВИЗУАЛЬНЫЕ ЭФФЕКТЫ
+        // ЭФФЕКТЫ (с оптимизацией для слабых устройств)
         // ============================
         function createParticles(count, color) {
+            // ОПТИМИЗАЦИЯ: на слабых устройствах меньше частиц
+            if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) {
+                count = Math.min(count, 15);
+            }
             const container = el.clicker;
             for (let i = 0; i < count; i++) {
                 const particle = document.createElement('div');
                 particle.className = 'particle';
+                const tx = (Math.random() - 0.5) * 200;
+                const ty = -50 - Math.random() * 150;
                 particle.style.cssText = `
                     position: absolute;
                     width: ${3 + Math.random() * 6}px;
@@ -3057,6 +2996,8 @@
                     z-index: 5;
                     left: ${50 + (Math.random() - 0.5) * 30}%;
                     top: ${50 + (Math.random() - 0.5) * 30}%;
+                    --tx: ${tx}px;
+                    --ty: ${ty}px;
                     animation: float ${0.5 + Math.random() * 1.5}s ease-out forwards;
                     box-shadow: 0 0 ${5 + Math.random() * 10}px ${color};
                 `;
@@ -3099,25 +3040,20 @@
                 msg.className = 'promo-message error';
                 return;
             }
-            
             if (game.usedPromoCodes.includes(code)) {
                 msg.textContent = '❌ Этот промокод уже использован!';
                 msg.className = 'promo-message error';
                 return;
             }
-            
             const promo = promoCodes[code];
             if (!promo) {
                 msg.textContent = '❌ Неверный промокод!';
                 msg.className = 'promo-message error';
                 return;
             }
-            
             game.usedPromoCodes.push(code);
-            
             let resultText = '';
             let icon = '🎉';
-            
             switch(promo.type) {
                 case 'score':
                     game.score += promo.value;
@@ -3125,7 +3061,6 @@
                     resultText = `+${promo.value.toLocaleString()} ⚡`;
                     icon = '💰';
                     break;
-                    
                 case 'godmode':
                     game.godMode = true;
                     document.getElementById('godModeText').textContent = 'РЕЖИМ БОГА: ВКЛ';
@@ -3134,7 +3069,6 @@
                     resultText = '👾 Режим Бога АКТИВИРОВАН!';
                     icon = '👾';
                     break;
-                    
                 case 'upgrade':
                     if (game.upgrades[promo.upgrade]) {
                         game.upgrades[promo.upgrade].owned += promo.count;
@@ -3142,7 +3076,6 @@
                         icon = '⚡';
                     }
                     break;
-                    
                 case 'prestige':
                     game.prestigeCount += promo.value;
                     game.prestigeMultiplier += 0.1 * promo.value;
@@ -3150,17 +3083,13 @@
                     icon = '⭐';
                     break;
             }
-            
             showNotification(icon, 'Промокод активирован!', resultText, `Код: ${code}`);
-            
             msg.textContent = `✅ Промокод активирован! ${resultText}`;
             msg.className = 'promo-message';
-            
             input.value = '';
             updatePromoList();
             updateUI();
             saveGame(false);
-            
             createParticles(50, '#ffcc00');
             showFloatingText('PROMO!', '#ffcc00');
         }
@@ -3168,14 +3097,9 @@
         function updatePromoList() {
             const list = document.getElementById('promoList');
             const used = game.usedPromoCodes || [];
-            
             const available = Object.keys(promoCodes).filter(code => !used.includes(code));
             const display = available.slice(0, 8);
-            
-            list.innerHTML = display.map(code => 
-                `<span class="promo-tag">${code}</span>`
-            ).join('');
-            
+            list.innerHTML = display.map(code => `<span class="promo-tag">${code}</span>`).join('');
             if (display.length === 0) {
                 list.innerHTML = '<span style="font-size:0.7rem; opacity:0.3;">Все промокоды использованы!</span>';
             }
@@ -3187,13 +3111,8 @@
         function toggleCheatMenu() {
             const menu = document.getElementById('cheatMenu');
             menu.classList.toggle('show');
-            
             const btn = document.getElementById('cheatToggle');
-            if (menu.classList.contains('show')) {
-                btn.style.transform = 'rotate(180deg)';
-            } else {
-                btn.style.transform = 'rotate(0deg)';
-            }
+            btn.style.transform = menu.classList.contains('show') ? 'rotate(180deg)' : 'rotate(0deg)';
         }
         
         function cheatAddScore(amount) {
@@ -3229,18 +3148,10 @@
         
         function cheatUnlockAll() {
             const thresholds = {
-                critical: 500,
-                bonus: 1000,
-                chain: 2000,
-                multiplier: 5000,
-                golden: 10000,
-                rain: 20000,
-                combo: 30000,
-                timewarp: 50000,
-                quantum: 100000,
-                megaclick: 200000
+                critical: 500, bonus: 1000, chain: 2000, multiplier: 5000,
+                golden: 10000, rain: 20000, combo: 30000, timewarp: 50000,
+                quantum: 100000, megaclick: 200000
             };
-            
             let unlocked = 0;
             for (const type in thresholds) {
                 if (game.totalScore < thresholds[type]) {
@@ -3248,7 +3159,6 @@
                     unlocked++;
                 }
             }
-            
             game.score = game.totalScore;
             updateUI();
             showNotification('🔓', 'Всё разблокировано!', `${unlocked} улучшений разблокировано`, '');
@@ -3282,12 +3192,35 @@
             saveGame(false);
         }
         
-        function cheatReset() {
-            if (confirm('Сбросить весь прогресс?')) {
+        // ============================
+        // ИСПРАВЛЕННЫЙ СБРОС ИЗ ЧИТ-МЕНЮ
+        // ============================
+        async function cheatReset() {
+            if (!confirm('Сбросить весь прогресс? Это действие нельзя отменить.')) return;
+            
+            // 1. Флаг, чтобы после перезагрузки не грузить облако
+            localStorage.setItem('ultraClickerPro_resetPending', '1');
+            
+            // 2. Локальная очистка
+            try {
                 localStorage.removeItem('ultraClickerProMobileSave');
                 sessionStorage.removeItem('ultraClickerProMobileSave_backup');
-                location.reload();
+            } catch (e) {
+                console.warn('Ошибка локальной очистки:', e);
             }
+            
+            // 3. Облачная очистка (не блокирует сброс при ошибке)
+            try {
+                if (window.__firebase && window.__firebase.userId && window.__firebase.deleteCloudData) {
+                    await window.__firebase.deleteCloudData();
+                    console.log('Облачные данные удалены');
+                }
+            } catch (e) {
+                console.warn('Не удалось удалить облако (это нормально при ошибке Firebase):', e);
+            }
+            
+            // 4. Перезагрузка
+            location.reload();
         }
         
         // ============================
@@ -3298,7 +3231,6 @@
             el.notifTitle.textContent = title || 'Ура!';
             el.notifText.textContent = text || '';
             el.notifSub.textContent = sub || '';
-            
             el.notification.classList.add('show');
             clearTimeout(window.notifTimeout);
             window.notifTimeout = setTimeout(() => {
@@ -3315,30 +3247,31 @@
             document.body.classList.toggle('no-scroll');
         }
         
+        function hideModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.remove('show');
+            el.overlay.classList.remove('show');
+        }
+        
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            
             document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
-            
+            const tabEl = document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`);
+            if (tabEl) tabEl.classList.add('active');
             if (tabId === 'promo') updatePromoList();
         }
         
         function toggleTheme() {
             const body = document.body;
             const isLight = body.getAttribute('data-theme') === 'light';
-            
             if (isLight) {
                 body.removeAttribute('data-theme');
                 game.theme = 'dark';
-                document.getElementById('theme-label').textContent = 'Темная тема';
             } else {
                 body.setAttribute('data-theme', 'light');
                 game.theme = 'light';
-                document.getElementById('theme-label').textContent = 'Светлая тема';
             }
-            
             applyTheme();
             saveGame(false);
         }
@@ -3346,7 +3279,6 @@
         function applyTheme() {
             const isLight = document.body.getAttribute('data-theme') === 'light';
             const root = document.documentElement;
-            
             if (isLight) {
                 root.style.setProperty('--dark-bg', '#f0f0f5');
                 root.style.setProperty('--darker-bg', '#e0e0e5');
@@ -3358,13 +3290,14 @@
                 root.style.setProperty('--text-color', '#e0e0ff');
                 root.style.setProperty('--upgrade-bg', 'rgba(10, 20, 40, 0.8)');
             }
-            
-            document.getElementById('theme-label').textContent = isLight ? 'Светлая тема' : 'Темная тема';
+            const label = document.getElementById('theme-label');
+            if (label) label.textContent = isLight ? 'Светлая тема' : 'Темная тема';
         }
         
         function toggleSound() {
             game.soundEnabled = !game.soundEnabled;
-            document.getElementById('sound-label').textContent = `Звуки: ${game.soundEnabled ? 'Вкл' : 'Выкл'}`;
+            const label = document.getElementById('sound-label');
+            if (label) label.textContent = `Звуки: ${game.soundEnabled ? 'Вкл' : 'Выкл'}`;
             saveGame(false);
         }
         
@@ -3409,78 +3342,10 @@
             el.overlay.classList.add('show');
         }
         
-        function hideModal(id) {
-            document.getElementById(id).classList.remove('show');
-            el.overlay.classList.remove('show');
-        }
-        
-        function resetGame() {
-            localStorage.removeItem('ultraClickerProMobileSave');
-            sessionStorage.removeItem('ultraClickerProMobileSave_backup');
-            location.reload();
-        }
-        
         // ============================
         // ЗАПУСК
         // ============================
-        document.addEventListener('DOMContentLoaded', () => {
-            initGame();
-        });
-        
-        // Экспорт для глобального доступа
-        window.buyUpgrade = buyUpgrade;
-        window.switchTab = switchTab;
-        window.toggleTheme = toggleTheme;
-        window.toggleSound = toggleSound;
-        window.manualSave = manualSave;
-        window.manualLoad = manualLoad;
-        window.showResetModal = showResetModal;
-        window.showStatsModal = showStatsModal;
-        window.showHelpModal = showHelpModal;
-        window.showAboutModal = showAboutModal;
-        window.hideModal = hideModal;
-        window.resetGame = resetGame;
-        window.toggleMenu = toggleMenu;
-        window.toggleCheatMenu = toggleCheatMenu;
-        window.usePromo = usePromo;
-        window.cheatAddScore = cheatAddScore;
-        window.cheatAddUpgrade = cheatAddUpgrade;
-        window.cheatMaxAll = cheatMaxAll;
-        window.cheatUnlockAll = cheatUnlockAll;
-        window.cheatPrestige = cheatPrestige;
-        window.cheatGodMode = cheatGodMode;
-        window.cheatReset = cheatReset;
-        
-        // Добавляем недостающие стили
-        const styleSheet = document.createElement("style");
-        styleSheet.textContent = `
-            @keyframes float {
-                0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-                100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
-            }
-            @keyframes float-text {
-                0% { transform: translateY(0) scale(1); opacity: 1; }
-                100% { transform: translateY(-80px) scale(1.2); opacity: 0; }
-            }
-            @keyframes unlock-pulse {
-                0% { opacity: 0; transform: scale(0.5); }
-                50% { opacity: 0.7; }
-                100% { opacity: 0; transform: scale(1.5); }
-            }
-            .unlock-effect {
-                position: absolute;
-                width: 100%;
-                height: 100%;
-                top: 0;
-                left: 0;
-                background: radial-gradient(circle, transparent 10%, var(--secondary-color) 100%);
-                opacity: 0;
-                animation: unlock-pulse 1s ease-out;
-                z-index: 1;
-                pointer-events: none;
-            }
-        `;
-        document.head.appendChild(styleSheet);
+        initGame();
     </script>
 </body>
 </html>
